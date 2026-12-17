@@ -331,6 +331,10 @@ th{background:#faf6ec}
  nav a[aria-current]{background:linear-gradient(90deg,transparent,#fbefd0);color:var(--blue);border-right-color:var(--gold)}
 }
 .user .av{flex:none}
+.user .who{display:flex;flex-direction:column;min-width:0;line-height:1.25;text-align:left}
+.user .who b,.user .who small{overflow:hidden;text-overflow:ellipsis}
+.user .who b{font-weight:500}
+.user .who small{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
 .org{max-width:1040px;margin:0 auto}
 .otop{display:flex;justify-content:center}
 .ostem{height:24px;width:1px;margin:0 auto;background:var(--line)}
@@ -381,7 +385,7 @@ th{background:#faf6ec}
   <a class="brand" id="brand" href="#home"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></a><button type="button" class="icon" id="brandedit" data-act="edit-brand" title="Edit logo and company name" aria-label="Edit logo and company name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
   <nav id="nav" aria-label="Main"></nav>
   <span class="fy">FISCAL YEAR 2027</span>
-  <a class="user" href="#profile" id="me" style="color:inherit"><span class="av">DF</span><span>Dela Fren Commissioner</span></a>
+  <a class="user" href="#profile" id="me" style="color:inherit"><span class="av">DF</span><span class="who"><b>Dela Fren</b><small>Commissioner</small></span></a>
 </div></header>
 <div id="notice" role="status" hidden></div>
 <main class="wrap" id="view"></main>
@@ -928,7 +932,7 @@ const profile = () => {
 };
 const initials = n => String(n || '').trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase();
 const avatar = (p, size) => p.photo ? `<img src="${esc(p.photo)}" alt="" width="${size}" height="${size}" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:${size}px;height:${size}px">${esc(initials(p.name))}</span>`;
-function paintMe() { const p = profile(); $('#me').innerHTML = `${avatar(p, 34)}<span>${esc([p.name, p.role].filter(Boolean).join(' '))}</span>`; }
+function paintMe() { const p = profile(); $('#me').innerHTML = `${avatar(p, 34)}<span class="who"><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</span>`; }
 function saveProfile() {
   const {id, ...data} = draft; draft = null; const key = profKey();
   if (db) queue('profile/' + key, () => db.collection('profile').doc(key).set(data).then(() => toast('Profile saved.')));
