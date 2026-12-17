@@ -148,6 +148,16 @@ dialog::backdrop{background:#16203352}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--soft);border-radius:12px;padding:18px;margin-top:16px}
 .totals b{display:block;font-variant-numeric:tabular-nums}
 .actions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:22px 16px;border:1.5px dashed #b9cfcb;border-radius:12px;background:var(--bg);cursor:pointer;color:var(--ink)}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--blue);background:var(--soft)}
+.drop .i{width:22px;height:22px;color:var(--muted)}.drop b{font-weight:500}.drop small{color:var(--muted)}
+.attlist{display:grid;gap:8px;margin-top:10px}.attlist:empty{display:none}
+.att{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.att img{width:36px;height:36px;object-fit:cover;border-radius:6px;flex:none}.att .ft{width:36px;height:36px;border-radius:6px;background:var(--tint);color:var(--blue);display:grid;place-items:center;flex:none;font-size:10px;font-weight:700}
+.att span.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att small{color:var(--muted);flex:none}
+.instrbtn{display:inline-flex;align-items:center;gap:8px}.instrbox{margin-top:10px}.instrbox[hidden]{display:none}.instrbox textarea{width:100%}
+.attview{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.attview a{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--soft)}.attview .i{width:15px;height:15px}
+.instrnote{background:var(--soft);border-left:3px solid var(--blue);padding:8px 12px;border-radius:6px}
 #notice{background:var(--amberbg);color:var(--amber);text-align:center;padding:8px 16px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:20;max-width:calc(100vw - 32px)}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
@@ -435,7 +445,10 @@ const PATHS = {
   edit:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
-  download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
+  download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  upload:'<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
+  file:'<path d="M6 2h8l5 5v15H6zM14 2v5h5"/>',
+  note:'<path d="M4 4h16v13H8l-4 4zM8 9h8M8 13h5"/>'
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
@@ -484,11 +497,13 @@ function create(col, data) {
   S[col].push({...data, id: 'm' + (++memId)}); refresh();
 }
 function patch(col, id, data) {
+  if (col === 'records' && data.progress === 'Completed' && !data.completedAt) { const cur = S.records.find(x => x.id === id); if (cur && cur.progress !== 'Completed') data = {...data, completedAt: Date.now()}; }
   logChange(col, data.cancelled ? 'Cancelled task' : data.cancelled === '' ? 'Restored task' : data.paidOn ? 'Marked paid' : data.approvedAt ? 'Approved' : data.worker && data.requests ? 'Accepted request' : 'Changed ' + Object.keys(data).join(', '), S[col].find(x => x.id === id) || (col === 'records' ? S.cancelled.find(x => x.id === id) : undefined));
   if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).update(data));
   const x = S[col].find(x => x.id === id); if (x) Object.assign(x, data); saveLocalAccounts(); refresh();
 }
 function remove(col, id) {
+  if (col === 'records' && sb) { const r = S.records.find(x => x.id === id) || S.cancelled.find(x => x.id === id); if (r?.attachments?.length) sb.storage.from(BUCKET).remove(r.attachments.map(a => a.path)); }
   logChange(col, 'Deleted', S[col].find(x => x.id === id));
   if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).delete());
   S[col] = S[col].filter(x => x.id !== id); saveLocalAccounts(); refresh();
@@ -1231,7 +1246,7 @@ const hasBrief = r => !!String(r.brief || '').trim() && num(r.cost) > 0;
 const link = (u, label) => /^https?:\/\/\S+$/i.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
 const earnedOn = r => r.approvedAt || r.deadline || r.date || '';
 const total_ = l => peso(l.reduce((a, r) => r2(a + num(r.cost)), 0));
-const details = r => `${r.worker && company().telegram ? `<p>${link(company().telegram, 'Task details on Telegram')}</p>` : ''}${r.brief ? `<p style="white-space:pre-wrap">${esc(r.brief)}</p>` : ''}${r.format ? `<p class="muted">Format: ${esc(r.format)}</p>` : ''}${link(r.reference, 'Open reference')}${r.revision && r.progress !== 'Completed' ? `<p class="revnote"><b>Revision:</b> ${esc(r.revision)}</p>` : ''}`;
+const details = r => `${r.worker && company().telegram ? `<p>${link(company().telegram, 'Task details on Telegram')}</p>` : ''}${r.brief ? `<p style="white-space:pre-wrap">${esc(r.brief)}</p>` : ''}${r.format ? `<p class="muted">Format: ${esc(r.format)}</p>` : ''}${link(r.reference, 'Open reference')}${attView(r)}${r.instructions ? `<p class="instrnote"><b>Instructions:</b><br><span style="white-space:pre-wrap">${esc(r.instructions)}</span></p>` : ''}${r.revision && r.progress !== 'Completed' ? `<p class="revnote"><b>Revision:</b> ${esc(r.revision)}</p>` : ''}`;
 const workBtns = r => { const st = r.progress || 'Pending', k = esc(r.id);
   if (st === 'Completed') return `<span class="pill Completed">Approved</span>`;
   if (st === 'For Review') return `<span class="pill ForReview">Waiting for approval</span> ${link(r.submission, 'View my work')}`;
@@ -1520,6 +1535,8 @@ const actions = (label, cls = 'primary') => `<div class="actions"><button type="
 const control = (x) => {
   const a = `class="field" id="f-${x.n}" name="${x.n}" ${x.req ? 'required' : ''} ${x.list ? `list="${x.list}"` : ''}`;
   if (x.type === 'image') return `<div class="full"><span class="lbl">${x.label}</span><div class="row"><span class="bp" data-icon="${x.icon || 'store'}">${bizImage(x.v, 56, x.icon)}</span><label class="btn">Choose image<input type="file" data-img="${x.n}" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" data-clear="${x.n}">Remove image</button><input type="hidden" id="f-${x.n}" name="${x.n}" value="${esc(x.v)}"></div></div>`;
+  if (x.type === 'attach') return `<div class="full"><span class="lbl">${x.label}</span><div class="drop" data-drop tabindex="0" role="button" aria-label="Add files">${icon('upload')}<b>Select files or drag and drop here</b><small>JPG, PNG, PDF, DOC or DOCX · up to ${fsize(ATT_ONE)} each · removed ${KEEP_DAYS} days after the task is completed</small><input type="file" data-att multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,image/jpeg,image/png,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0" tabindex="-1"></div><div class="attlist" data-attlist></div><input type="hidden" id="f-${x.n}" name="${x.n}" value="${esc(x.v)}"></div>`;
+  if (x.type === 'instr') return `<div class="full"><button type="button" class="btn instrbtn" data-instr aria-expanded="${x.v ? 'true' : 'false'}">${icon('note')}<span>${x.v ? 'Hide instructions' : 'Add instructions'}</span></button><div class="instrbox" ${x.v ? '' : 'hidden'}><label class="lbl" for="f-${x.n}">${x.label}</label><textarea class="field" id="f-${x.n}" name="${x.n}" rows="4" placeholder="${esc(x.ph || '')}">${esc(x.v)}</textarea></div></div>`;
   if (x.type === 'checks') { const on = String(x.v || '').split(',').filter(Boolean); return `<div class="full"><span class="lbl">${x.label}</span><div class="row" data-checks>${rows('businesses').map(b => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(b.id)}" ${on.includes(b.id) ? 'checked' : ''}>${esc(b.name)}</label>`).join('') || '<span class="muted">Add a business first.</span>'}<input type="hidden" id="f-${x.n}" name="${x.n}" value="${esc(x.v)}"></div></div>`; }
   const inner = x.opts ? `<select ${a}>${options(x.opts, x.v)}</select>` : x.type === 'area' ? `<textarea ${a} rows="2">${esc(x.v)}</textarea>`
     : `<input ${a} type="${x.type || 'text'}" ${x.type === 'number' ? 'min="0" step="any"' : ''} value="${esc(x.v)}" placeholder="${esc(x.ph || '')}">`;
@@ -1541,6 +1558,79 @@ modal.addEventListener('change', e => {
 });
 modal.addEventListener('change', e => { const g = e.target.closest('[data-checks]'); if (g) $('input[type=hidden]', g).value = [...g.querySelectorAll('input:checked')].map(c => c.value).join(','); });
 modal.addEventListener('click', e => { const b = e.target.closest('[data-clear]'); if (b) setImage(b.dataset.clear, ''); });
+/* ---------- task attachments: Supabase Storage (private bucket) ---------- */
+const BUCKET = 'task-files', ATT_ONE = 10 * 1024 * 1024, ATT_MAX = 8, KEEP_DAYS = 3;
+const attOf = v => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const attKind = n => (n.split('.').pop() || '').toLowerCase();
+const fsize = b => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const MIME = {jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', pdf:'application/pdf', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+let pendingFiles = [], removedPaths = [];
+function paintAtt(root) {
+  const box = $('[data-attlist]', root), hid = $('input[name=attachments]', root); if (!box || !hid) return;
+  const row = (name, size, del) => `<div class="att"><span class="ft">${esc(attKind(name).slice(0, 4).toUpperCase())}</span><span class="nm">${esc(name)}</span><small>${fsize(size)}</small><button type="button" class="icon" ${del} aria-label="Remove ${esc(name)}">${icon('close')}</button></div>`;
+  box.innerHTML = attOf(hid.value).map((a, i) => row(a.name, a.size, `data-att-del="${i}"`)).join('') + pendingFiles.map((f, i) => row(f.name, f.size, `data-att-pend="${i}"`)).join('');
+}
+function addFiles(root, files) {
+  const hid = $('input[name=attachments]', root); if (!hid) return;
+  for (const f of files) {
+    const ext = attKind(f.name);
+    if (!MIME[ext]) { toast(`${f.name}: only JPG, PNG, PDF, DOC or DOCX files.`); continue; }
+    if (f.size > ATT_ONE) { toast(`${f.name} is over ${fsize(ATT_ONE)}.`); continue; }
+    if (attOf(hid.value).length + pendingFiles.length >= ATT_MAX) { toast(`You can attach up to ${ATT_MAX} files.`); break; }
+    pendingFiles.push(f);
+  }
+  paintAtt(root);
+}
+/* Uploads the chosen files, drops the removed ones, and returns the final list for the task. */
+async function saveAttachments(existing) {
+  const list = [...existing], files = pendingFiles, gone = removedPaths; pendingFiles = []; removedPaths = [];
+  if (files.length) toast('Uploading files…');
+  for (const f of files) {
+    const ext = attKind(f.name), path = `${crypto.randomUUID()}/${f.name.replace(/[^\w.\-]+/g, '_')}`;
+    const {error} = await sb.storage.from(BUCKET).upload(path, f, {contentType: MIME[ext], upsert: false});
+    if (error) { toast(`${f.name} didn't upload. Check that the storage setup was run.`); continue; }
+    list.push({name: f.name, path, size: f.size, type: MIME[ext]});
+  }
+  if (gone.length) sb.storage.from(BUCKET).remove(gone);
+  return list;
+}
+modal.addEventListener('change', e => { if (e.target.matches('[data-att]')) { addFiles(modal, [...e.target.files]); e.target.value = ''; } });
+modal.addEventListener('click', e => {
+  const d = e.target.closest('[data-att-del]');
+  if (d) { const hid = $('input[name=attachments]', modal), l = attOf(hid.value), [x] = l.splice(+d.dataset.attDel, 1); if (x?.path) removedPaths.push(x.path); hid.value = JSON.stringify(l); paintAtt(modal); return; }
+  const pd = e.target.closest('[data-att-pend]'); if (pd) { pendingFiles.splice(+pd.dataset.attPend, 1); paintAtt(modal); return; }
+  const b = e.target.closest('[data-instr]');
+  if (b) { const box = b.nextElementSibling, on = box.hidden; box.hidden = !on; b.setAttribute('aria-expanded', on); $('span', b).textContent = on ? 'Hide instructions' : 'Add instructions'; if (on) $('textarea', box).focus(); return; }
+  const z = e.target.closest('[data-drop]'); if (z && !e.target.matches('input')) $('[data-att]', z).click();
+});
+modal.addEventListener('keydown', e => { const z = e.target.closest?.('[data-drop]'); if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('[data-att]', z).click(); } });
+modal.addEventListener('dragover', e => { const z = e.target.closest('[data-drop]'); if (!z) return; e.preventDefault(); z.classList.add('over'); });
+modal.addEventListener('dragleave', e => { const z = e.target.closest('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+modal.addEventListener('drop', e => { const z = e.target.closest('[data-drop]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); addFiles(modal, [...e.dataTransfer.files]); });
+modal.addEventListener('close', () => { pendingFiles = []; removedPaths = []; });
+/* Files are private: each download button asks Storage for a one-minute link. */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-att-open]'); if (!b || !sb) return;
+  const {data, error} = await sb.storage.from(BUCKET).createSignedUrl(b.dataset.attOpen, 60, {download: b.dataset.name || true});
+  if (error || !data) return toast('That file is no longer available.');
+  const a = Object.assign(document.createElement('a'), {href: data.signedUrl, rel: 'noopener'}); document.body.appendChild(a); a.click(); a.remove();
+});
+const attView = r => (r.attachments || []).length ? `<div class="attview">${r.attachments.map(a => `<button type="button" class="btn" data-att-open="${esc(a.path)}" data-name="${esc(a.name)}">${icon('file')}${esc(a.name)}</button>`).join('')}</div>` : '';
+/* Completed tasks lose their files KEEP_DAYS days after completion. The admin's session does the cleanup. */
+let sweeping = false;
+async function sweepFiles() {
+  if (sweeping || !sb || !isAdmin() || !ready()) return; sweeping = true;
+  try {
+    for (const r of S.records) {
+      if (r.progress !== 'Completed' || !(r.attachments || []).length) continue;
+      const at = r.completedAt || (r.approvedAt ? new Date(r.approvedAt + 'T00:00:00').getTime() : 0);
+      if (!at) { patch('records', r.id, {completedAt: Date.now()}); continue; }
+      if (Date.now() - at < KEEP_DAYS * 864e5) continue;
+      const {error} = await sb.storage.from(BUCKET).remove(r.attachments.map(a => a.path));
+      if (!error) patch('records', r.id, {attachments: [], filesRemovedOn: today()});
+    }
+  } finally { sweeping = false; }
+}
 function openForm(title, desc, fields, submit) {
   modal.className = '';
   modal.innerHTML = `<form>${dhead(title, desc)}<div class="grid2">${fields.map(control).join('')}</div>${actions('Save')}${datalists()}</form>`;
@@ -1550,7 +1640,8 @@ function openForm(title, desc, fields, submit) {
     for (const x of fields) { v[x.n] = x.type === 'number' ? Math.max(num(v[x.n]), 0) : String(v[x.n]).trim(); if (x.req && v[x.n] === '') return toast(`Fill in ${x.label.toLowerCase()}.`); }
     submit(v); modal.close();
   };
-  modal.showModal();
+  pendingFiles = []; removedPaths = [];
+  modal.showModal(); paintAtt(modal);
 }
 
 /* Saved business names, plus the current value if it is no longer on the list. */
@@ -1600,10 +1691,13 @@ const forms = {
       {n:'format', label:'Size or format', v:r?.format, ph:'e.g. 1080 × 1350 PNG'},
       {n:'skill', label:'Skill needed', opts:[['', 'Any'], ...SKILLS], v:r?.skill ?? ''},
       {n:'reference', label:'Reference link', v:r?.reference, ph:'https://', full:true},
+      {n:'attachments', label:'Attachments (PNG, PDF, DOC)', type:'attach', v:r?.attachments?.length ? JSON.stringify(r.attachments) : '', full:true},
+      {n:'instructions', label:'Instructions for the worker', type:'instr', v:r?.instructions ?? '', ph:'Step-by-step instructions, what to deliver, things to avoid…', full:true},
       {n:'remarks', label:'Remarks', type:'area', v:r?.remarks, full:true}
     ], v => {
-      if (!r) return create('records', {...v, ...ratesFor(v.business), referralStatus:'Pending'});
-      patch('records', r.id, {...v, ...(v.business !== r.business ? ratesFor(v.business) : {})});
+      return saveAttachments(attOf(v.attachments)).then(list => { v.attachments = list;
+        if (!r) return create('records', {...v, ...ratesFor(v.business), referralStatus:'Pending'});
+        return patch('records', r.id, {...v, ...(v.business !== r.business ? ratesFor(v.business) : {})}); });
     });
     if (r && isAdmin()) {
       $('.actions [data-act=close]', modal).textContent = 'Close';
@@ -2006,7 +2100,7 @@ async function loadAll() {
   $('#notice').hidden = true;
   Object.keys(S).forEach(col => { S[col] = all.filter(d => d.col === col).map(d => ({...d.data, id: d.id})); loaded.add(col); });
   S.cancelled = S.records.filter(r => r.cancelled); S.records = S.records.filter(r => !r.cancelled);
-  seedBiz(); refresh();
+  seedBiz(); refresh(); sweepFiles();
 }
 const reload = () => { clearTimeout(soon); soon = setTimeout(loadAll, 250); };
 const after = async query => { const {error} = await query; reload(); fail_(error); };
