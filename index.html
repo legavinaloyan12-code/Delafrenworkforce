@@ -976,7 +976,7 @@ function memberForm(a) {
   modal.className = '';
   modal.innerHTML = `<form novalidate>${dhead(a ? 'Edit member profile' : 'New member', a ? 'Change their photo, contact details, roles, team or skills.' : 'Then add the same email in Supabase (Authentication, Users) so they can sign in.')}
     <div class="lerr" id="merr" role="alert" hidden></div>
-    <div class="grid2">${control({n:'name', label:'Name', v:a?.name, req:true})}${a ? `<div><span class="lbl">Email</span><div class="field" style="background:var(--soft);overflow-wrap:anywhere">${esc(a.email)}</div></div>` : control({n:'email', label:'Email', type:'email', req:true, ph:'name@example.com'})}${a ? `<div class="full"><span class="lbl">Photo</span><div class="row" style="align-items:center;gap:16px"><span id="mp"></span><label class="btn">Choose photo<input type="file" id="mpfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="mprm">Remove photo</button></div></div>${control({n:'phone', label:'Phone', type:'tel', v:mprof.phone})}${control({n:'address', label:'Address', v:mprof.address})}${control({n:'about', label:'About', type:'area', full:true, v:mprof.about})}` : ''}<div class="full"><span class="lbl">Roles (tick all that apply)</span><div class="row">${ROLES.map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="roles" value="${k}" ${(a ? rolesOf(a) : ['supervisor']).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>${control({n:'team', label:'Team (workforce)', opts:CHOICES.team, v:a?.team || ''})}<div class="full"><span class="lbl">Skills (workforce)</span><div class="row">${SKILLS.map(k => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="skill" value="${k}" ${(a?.skills || []).includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</div></div></div>${actions('Save')}</form>`;
+    <div class="grid2">${control({n:'name', label:'Name', v:a?.name, req:true})}${a ? `<div><span class="lbl">Email</span><div class="field" style="background:var(--soft);overflow-wrap:anywhere">${esc(a.email)}</div></div>` : control({n:'email', label:'Email', type:'email', req:true, ph:'name@example.com'})}${a ? `<div class="full"><span class="lbl">Photo</span><div class="row" style="align-items:center;gap:16px"><span id="mp"></span><label class="btn">Choose photo<input type="file" id="mpfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="mprm">Remove photo</button></div></div>${control({n:'phone', label:'Phone', type:'tel', v:mprof.phone})}${control({n:'address', label:'Address', v:mprof.address})}${control({n:'about', label:'About', type:'area', full:true, v:mprof.about})}` : ''}<div class="full"><span class="lbl">Roles (tick all that apply)</span><div class="row">${ROLES.map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="roles" value="${k}" ${(a ? rolesOf(a) : ['supervisor']).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>${control({n:'team', label:'Team (workforce and head)', opts:CHOICES.team, v:a?.team || ''})}<div class="full"><span class="lbl">Skills (workforce)</span><div class="row">${SKILLS.map(k => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="skill" value="${k}" ${(a?.skills || []).includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</div></div></div>${actions('Save')}</form>`;
   const f = $('form', modal), err = m => { const e = $('#merr', modal); e.textContent = m; e.hidden = !m; };
   const showMp = () => { const box = $('#mp', modal); if (box) box.innerHTML = avatar({name: $('#f-name', modal)?.value || a?.name, photo: mphoto}, 72); };
   if (a) {
@@ -1214,7 +1214,11 @@ function payCsv() {
 /* These screens never read revenue, profit or reserve. "Commission" is the task's cost. */
 F.work = {team:''};
 F.dash = {q:'', month:'', open:''};
-const workers = () => rows('accounts').filter(a => rolesOf(a).includes('workforce'));
+const workers = () => rows('accounts').filter(a => rolesOf(a).some(k => k === 'workforce' || k === 'head'));
+/* A Workforce Head (without a supervisor role) only manages tasks of their own team. */
+const headTeam = () => !isAdmin() && !has('supervisor') && has('head') ? (myAcct()?.team || '__none__') : null;
+const inTeam = r => { const t = headTeam(); return t === null || r.team === t; };
+const teamMembers = () => workers().filter(a => headTeam() === null || a.team === headTeam());
 const takenBy = r => r.worker ? workers().find(a => a.email.toLowerCase() === String(r.worker).toLowerCase()) : null;
 const mine = () => S.records.filter(r => String(r.worker || '').toLowerCase() === curEmail);
 const commission = r => num(r.cost) > 0 ? peso(num(r.cost)) : 'To be set';
@@ -1389,25 +1393,59 @@ views.mysheet = {
 
 views.review = {
   nav:['Review','check'],
-  mount: () => head('Workforce', 'Review &amp; payouts', 'Approve submitted work or send it back. Only approved tasks count as earnings.')
+  mount: () => head('Workforce', 'Review &amp; payouts', headTeam() !== null ? 'Approve submitted work from your team or send it back. Only approved tasks count as earnings.' : 'Approve submitted work or send it back. Only approved tasks count as earnings.')
     + `<div class="wgrid" id="rv"></div><div class="sectionhead" style="margin-top:32px"><div><h2>Commission payouts</h2><p class="muted">${isAdmin() ? 'Mark a commission paid once you release it.' : 'Only the admin can mark a commission paid.'}</p></div></div><div class="table"><table>${th(['Worker','Task','Approved','>Commission','>Payout'])}<tbody id="po"></tbody></table></div>`,
   update() {
-    const wait = S.records.filter(r => r.progress === 'For Review').sort(byDeadline), who = r => takenBy(r)?.name || '—';
+    const wait = S.records.filter(r => r.progress === 'For Review' && inTeam(r)).sort(byDeadline), who = r => takenBy(r)?.name || '—';
     paint('#rv', wait.map(r => `<article class="card wcard"><h3>${esc(r.client)}</h3><p class="muted">${esc(who(r))} · ${esc(r.business)} · ${commission(r)}</p>${details(r)}${link(r.submission, 'Open submitted work') || '<p class="muted">No link attached.</p>'}
       <div class="row"><button class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="a${esc(r.id)}">Approve</button><button class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="b${esc(r.id)}">Send back</button></div></article>`).join('') || `<p class="muted">${ready() ? 'Nothing is waiting for review.' : 'Loading…'}</p>`);
-    const done = S.records.filter(r => r.progress === 'Completed' && takenBy(r)).sort((a, b) => (a.paidOn ? 1 : 0) - (b.paidOn ? 1 : 0) || earnedOn(b).localeCompare(earnedOn(a)));
+    const done = S.records.filter(r => r.progress === 'Completed' && takenBy(r) && inTeam(r)).sort((a, b) => (a.paidOn ? 1 : 0) - (b.paidOn ? 1 : 0) || earnedOn(b).localeCompare(earnedOn(a)));
     paint('#po', done.map(r => `<tr><td>${esc(who(r))}</td><td class="muted">${esc(r.client)}</td><td class="muted">${fdate(earnedOn(r))}</td><td class="r">${commission(r)}</td><td class="r">${r.paidOn ? `<span class="pill Paid">Paid ${fdate(r.paidOn)}</span>` : isAdmin() ? `<button class="btn" data-act="pay" data-id="${esc(r.id)}" data-key="p${esc(r.id)}">Mark paid</button>` : '<span class="pill Unpaid">Unpaid</span>'}</td></tr>`).join('') || emptyRow(5, 'No payouts yet', 'Approved workforce tasks show up here.'));
   }
 };
+
+/* ---------- workforce head: confirm and edit the tasks of their own team ---------- */
+F.ht = {q:''};
+views.teamtasks = {
+  nav:['Team tasks', 'tasks'],
+  mount: () => head('Workforce Head', 'Team tasks', 'Confirm and edit the tasks of your team. Revenue, cost and payment details stay with the admin.')
+    + `<div class="toolbar">${searchBox('hq', 'Search task or member', F.ht.q)}</div><div class="table"><table>${th(['Client', 'Page', 'Assigned to', 'Progress', 'Deadline', 'Remarks', '>Actions'])}<tbody id="htb"></tbody></table></div><p class="muted" id="htn" style="margin-top:14px"></p>`,
+  update() {
+    const t = myAcct()?.team, list = S.records.filter(r => t && r.team === t && matches(F.ht.q, r.client, r.business, takenBy(r)?.name, r.remarks)).sort(byDeadline);
+    paint('#htb', list.map(r => { const st = r.progress || 'Pending', own = takenBy(r)?.email.toLowerCase() === curEmail, d = dueInfo(r);
+      return `<tr><td><b style="font-weight:500">${esc(r.client)}</b></td><td class="muted">${esc(r.business)}</td><td>${esc(takenBy(r)?.name || 'Open')}</td><td><span class="pill ${esc(st.replace(' ', ''))}">${esc(st)}</span></td><td class="kdue ${d.cls}">${esc(d.txt)}</td><td class="muted wide">${esc(r.remarks) || '—'}</td>
+      <td class="r">${st === 'For Review' && !own ? `<button class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="ha${esc(r.id)}">Approve</button><button class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="hb${esc(r.id)}">Send back</button>` : ''}<button class="icon" data-act="team-edit" data-id="${esc(r.id)}" data-key="he${esc(r.id)}" aria-label="Edit ${esc(r.client)}">${icon('edit')}</button></td></tr>`; }).join('')
+      || emptyRow(7, t ? 'No tasks for your team' : 'No team assigned yet', t ? 'Tasks the admin gives to ' + esc(t) + ' appear here.' : 'Ask the admin to put you in a team under Members.'));
+    $('#htn').textContent = ready() && t ? `Showing tasks for ${t}. Only approved tasks count as earnings.` : '';
+  }
+};
+function teamEdit(id) {
+  const r = find('records', id), t = myAcct()?.team; if (!r || !t || headTeam() === null || r.team !== t) return;
+  openForm('Edit task', `Task for ${t}. Use Approve on the task to mark it completed.`, [
+    {n:'worker', label:'Assigned to', opts:[['', 'Open to workforce'], ...workers().filter(a => a.team === t).map(a => [a.email, a.name])], v:takenBy(r)?.email ?? ''},
+    {n:'progress', label:'Progress', opts:r.progress === 'Completed' ? CHOICES.progress : CHOICES.progress.filter(x => x !== 'Completed'), v:r.progress},
+    {n:'priority', label:'Priority', opts:['Low', 'Medium', 'High'], v:r.priority ?? 'Medium'},
+    {n:'deadline', label:'Deadline', type:'date', v:r.deadline},
+    {n:'skill', label:'Skill needed', opts:[['', 'Any'], ...SKILLS], v:r.skill ?? ''},
+    {n:'format', label:'Size or format', v:r.format},
+    {n:'reference', label:'Reference link', v:r.reference, full:true},
+    {n:'brief', label:'Brief', type:'area', v:r.brief, full:true},
+    {n:'remarks', label:'Remarks', type:'area', v:r.remarks, full:true}
+  ], v => {
+    const w = String(v.worker || '').toLowerCase(), changed = w !== String(r.worker || '').toLowerCase();
+    if (changed && w && S.records.filter(x => x.id !== r.id && String(x.worker || '').toLowerCase() === w && working(x)).length >= TASK_LIMIT) return toast(`They already have ${TASK_LIMIT} tasks.`);
+    patch('records', r.id, {...v, ...(changed ? {requests: []} : {})}); toast('Task updated.');
+  });
+}
 
 views.workload = {
   nav:['Workforce','users'],
   mount: () => head('Workforce Head', 'Workforce overview', 'Who is working on what, and which tasks are still open.') + '<div class="kpis" id="wk"></div><div class="table"><table>' + th(['Member','Team','>Active','>For review','>Approved','Next deadline']) + '<tbody id="wkb"></tbody></table></div>',
   update() {
-    const open = S.records.filter(r => working(r) && !takenBy(r));
+    const open = S.records.filter(r => working(r) && !takenBy(r) && inTeam(r));
     const kpi = (l, v) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div></div>`;
-    paint('#wk', kpi('Members', workers().length) + kpi('Open tasks', open.length) + kpi('For review', S.records.filter(r => r.progress === 'For Review').length) + kpi('Overdue', S.records.filter(r => r.deadline && r.deadline < today() && r.progress !== 'Completed').length));
-    paint('#wkb', workers().map(a => { const l = S.records.filter(r => takenBy(r)?.id === a.id), act = l.filter(working).sort(byDeadline);
+    paint('#wk', kpi('Members', teamMembers().length) + kpi('Open tasks', open.length) + kpi('For review', S.records.filter(r => r.progress === 'For Review' && inTeam(r)).length) + kpi('Overdue', S.records.filter(r => inTeam(r) && r.deadline && r.deadline < today() && r.progress !== 'Completed').length));
+    paint('#wkb', teamMembers().map(a => { const l = S.records.filter(r => takenBy(r)?.id === a.id), act = l.filter(working).sort(byDeadline);
       return `<tr><td>${esc(a.name)}</td><td class="muted">${esc(a.team) || '—'}</td><td class="r">${act.length}</td><td class="r">${l.filter(r => r.progress === 'For Review').length}</td><td class="r">${l.filter(r => r.progress === 'Completed').length}</td><td class="muted">${fdate(act.find(r => r.deadline)?.deadline)}</td></tr>`; }).join('') || emptyRow(6, 'No workforce members yet', 'The admin adds them under Members.'));
   }
 };
@@ -1815,12 +1853,12 @@ const PERSONAL = ['mydash','available','mysheet'];
 const SCREENS = {
   workforce: PERSONAL,
   supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
-  head: ['workload','review'],
+  head: [...PERSONAL, 'workload', 'teamtasks', 'review'],
   hr: ['people','payroll','requests']
 };
 const SHARED = ['org','suggestions','profile'];
 const role = () => !curEmail ? 'out' : isAdmin() ? 'admin' : myAcct() ? [...rolesOf(myAcct())].sort().join('+') : 'wait';
-const allowed = (k, r) => r === 'wait' ? false : r === 'admin' || r === 'out' ? !PERSONAL.includes(k) && k !== 'people' : SHARED.includes(k) || r.split('+').some(x => SCREENS[x]?.includes(k));
+const allowed = (k, r) => r === 'wait' ? false : r === 'admin' || r === 'out' ? !PERSONAL.includes(k) && k !== 'people' && k !== 'teamtasks' : SHARED.includes(k) || r.split('+').some(x => SCREENS[x]?.includes(k));
 const landing = r => r === 'admin' || r === 'out' ? 'home' : ['supervisor','workforce','head','hr'].filter(x => r.split('+').includes(x)).map(x => x === 'supervisor' ? 'home' : SCREENS[x][0])[0] || 'org';
 function go() {
   const h = location.hash.slice(1), r = shownRole = role(), limited = r !== 'admin' && r !== 'out' && !r.split('+').includes('supervisor');
@@ -1833,7 +1871,7 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','review','people','org','suggestions','profile'];
+const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','review','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1843,6 +1881,7 @@ document.addEventListener('click', e => {
   else if (act === 'pay-details') payForm(id);
   else if (act === 'my-pay') myAcct()?.id && payForm(myAcct().id);
   else if (act === 'pay-csv') payCsv();
+  else if (act === 'team-edit') teamEdit(id);
   else if (act === 'cancel-task') cancelTask(id);
   else if (act === 'restore-task') restoreTask(id);
   else if (act === 'client') showClient(id);
@@ -1880,7 +1919,7 @@ document.addEventListener('click', e => {
   else if (act === 'add-member') memberForm();
   else if (act === 'add-invoice') forms.invoices();
   else if (['take','release','start','submit-work'].includes(act)) {
-    const r = find('records', id); if (!r || !has('workforce')) return;
+    const r = find('records', id); if (!r || !(has('workforce') || has('head'))) return;
     const own = () => takenBy(r)?.email.toLowerCase() === curEmail && working(r);
     if (act === 'take') {
       if (takenBy(r) || !working(r)) return toast('That task is not available.');
@@ -1903,7 +1942,7 @@ document.addEventListener('click', e => {
     else { patch('records', id, {worker: who, requests: [], submission: '', revision: ''}); toast('Request accepted.'); }
   }
   else if (['approve','send-back','pay'].includes(act)) {
-    const r = find('records', id); if (!r || !(isAdmin() || has('supervisor') || has('head'))) return;
+    const r = find('records', id); if (!r || !(isAdmin() || has('supervisor') || has('head')) || !inTeam(r)) return;
     if (act !== 'pay' && takenBy(r)?.email.toLowerCase() === curEmail) return toast('Someone else has to review your own work.');
     if (act === 'approve' && r.progress === 'For Review') { patch('records', id, {progress: 'Completed', approvedAt: today(), revision: ''}); toast('Approved.'); }
     else if (act === 'send-back') noteForm('Send back', 'The worker sees this note on the task.', '<textarea class="field" id="nf" rows="4" style="width:100%" required></textarea>', 'What needs changing', v => { patch('records', id, {progress: 'In Progress', revision: v}); toast('Sent back.'); });
@@ -1912,7 +1951,7 @@ document.addEventListener('click', e => {
   else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
 });
 $('#view').addEventListener('input', e => {
-  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli, pq: F.pay};
+  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli, pq: F.pay, hq: F.ht};
   if (map[e.target.id]) { map[e.target.id].q = e.target.value; refresh(); }
 });
 $('#view').addEventListener('change', e => {
