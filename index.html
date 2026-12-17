@@ -278,6 +278,9 @@ body.locked #login{display:flex}
 .lbtn:hover{background:var(--blue)}
 .lfoot{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
 body.notceo #brandedit,body.worker footer .sa{display:none}
+.pcell{display:flex;align-items:center;gap:12px;min-width:230px}.pcell b{font-weight:600}.pcell span{display:block;font-size:13px;color:var(--muted)}.qrmini{width:38px;height:38px;border-radius:6px;border:1px solid var(--line);object-fit:contain;background:#fff;flex:none}
+.qrbox{width:200px;height:200px;border:2px dashed var(--line);border-radius:16px;display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;background:var(--soft);color:var(--muted);padding:6px;font-size:14px}.qrbox img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:10px}.qrbox>span{display:grid;place-items:center;width:100%;height:100%}
+.ptotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.ptotals div{background:var(--soft);border-radius:12px;padding:10px 14px;color:var(--muted);font-size:13px}.ptotals b{display:block;font:700 20px var(--display);color:var(--ink,inherit)}.field.ro{background:var(--soft)}
 .supcell{display:flex;align-items:center;gap:14px;min-width:260px}.supcell b{font:700 18px var(--display);white-space:nowrap}#vb td{vertical-align:middle}#vb td:first-child{min-width:300px;padding-right:32px}#vb td:nth-child(2){min-width:190px;padding-left:24px}
 .wgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));align-items:start}
 .wcard{display:flex;flex-direction:column;gap:10px}
@@ -437,7 +440,7 @@ const PATHS = {
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
 /* ---------- data ---------- */
-const S = {businesses:[], supervisors:[], records:[], invoices:[], profile:[], accounts:[], suggestions:[], history:[], clients:[], cancelled:[]};
+const S = {businesses:[], supervisors:[], records:[], invoices:[], profile:[], accounts:[], suggestions:[], history:[], clients:[], cancelled:[], paydata:[], payslips:[]};
 const loaded = new Set();
 const ready = () => loaded.size === Object.keys(S).length;
 const chains = new Map();
@@ -511,7 +514,7 @@ function total(list) {
   }
   return t;
 }
-const inYear = (r, y) => (r.date || '').startsWith(String(y));
+const inYear = (r, y) => !y || (r.date || '').startsWith(String(y));
 const inMonth = (r, m) => !m || +(r.date || '').slice(5,7) === m;
 const years = () => [...new Set([2026, FY, 2028, ...S.records.map(r => +(r.date || '').slice(0,4)).filter(Boolean)])].sort();
 const allocLabel = list => { const r = new Set(list.map(x => num(x.allocationRate ?? 15))); return r.size > 1 ? 'Company reserve' : `Company reserve (${r.size ? [...r][0] : 15}%)`; };
@@ -535,7 +538,7 @@ function paint(sel, html) {
 }
 
 /* ---------- views ---------- */
-const F = {task:{q:'', st:'All', sup:'', mode:'schedule', cal:{view:'week', anchor:today()}}, money:{year:FY, month:0}, sheet:{q:'', year:FY, month:0}, inv:{q:''}, cli:{q:''}, rep:{type:'month', date:(today().startsWith(String(FY)) ? today() : FY + '-01-01'), month:(today().startsWith(String(FY)) ? +today().slice(5,7) : 1), year:FY}};
+const F = {task:{q:'', st:'All', sup:'', mode:'schedule', cal:{view:'week', anchor:today()}}, money:{year:FY, month:0}, sheet:{q:'', year:0, month:0}, inv:{q:''}, cli:{q:''}, rep:{type:'month', date:(today().startsWith(String(FY)) ? today() : FY + '-01-01'), month:(today().startsWith(String(FY)) ? +today().slice(5,7) : 1), year:FY}};
 const views = {};
 
 views.home = {
@@ -735,7 +738,7 @@ views.sheet = {
     <div class="table sheet"><table><thead id="sh"></thead><tbody id="sb"></tbody><tfoot id="sf"></tfoot></table></div>`,
   update() {
     const f = F.sheet, list = rows('records').filter(r => inYear(r, f.year) && inMonth(r, f.month) && matches(f.q, r.business, r.client, r.supervisor, r.team, r.remarks)), t = total(list);
-    $('#syear').innerHTML = options(years(), f.year);
+    $('#syear').innerHTML = options([[0, 'All years'], ...years()], f.year);
     $('#sc').textContent = `${plural(list.length, 'row')} · click a cell to edit`;
     $('#sh').outerHTML = th(['Business name / income source','Client name','Date','Supervisor','Team','Progress','Payment status','>Revenue','>Cost',`>${allocLabel(list)}`,'>Referral payment','Referral status','>Actions']).replace('<thead>', '<thead id="sh">');
     const cell = (r, field, html, cls = '') => `<button class="cell ${cls}" data-act="cell" data-id="${esc(r.id)}" data-f="${field}" data-key="${esc(r.id)}-${field}">${html}</button>`;
@@ -1052,7 +1055,7 @@ views.profile = {
   nav:['Profile','user'],
   mount() {
     draft = null;
-    return head('Account', 'Profile', 'Your photo and details, shown at the top of the console.', '<button type="button" class="btn" data-act="password">Change password</button>')
+    return head('Account', 'Profile', 'Your photo and details, shown at the top of the console.', (!isAdmin() && myAcct() ? '<button type="button" class="btn" data-act="my-pay">Payout details</button>' : '') + '<button type="button" class="btn" data-act="password">Change password</button>')
       + `<form class="card" id="pf" style="max-width:720px"><div class="row" style="align-items:center;gap:16px"><span id="pp"></span><label class="btn">Choose photo<input type="file" id="pfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="prm">Remove photo</button></div>
       <div class="grid2">${PF.map(([n,l,t]) => `<div class="${t === 'area' ? 'full' : ''}"><label class="lbl" for="p-${n}">${l}</label>${t === 'area' ? `<textarea class="field" rows="3" id="p-${n}" name="${n}"></textarea>` : `<input class="field" type="${t}" id="p-${n}" name="${n}">`}</div>`).join('')}</div>
       <div class="actions"><button class="btn primary" ${ready() ? '' : 'disabled'}>Save profile</button></div></form>`;
@@ -1069,6 +1072,143 @@ $('#view').addEventListener('input', e => { if (e.target.closest('#pf') && e.tar
 $('#view').addEventListener('change', e => { if (e.target.id === 'pfile' && e.target.files[0]) { loadPhoto(e.target.files[0]); e.target.value = ''; } });
 $('#view').addEventListener('click', e => { if (e.target.closest('#prm')) { draft = {...(draft || profile()), photo:''}; showPhoto(); } });
 $('#view').addEventListener('submit', e => { if (e.target.id !== 'pf') return; e.preventDefault(); if (!ready()) return; draft = draft || profile(); saveProfile(); });
+
+/* ---------- payroll (admin pays everyone, HR generalist pays the workforce) ---------- */
+F.pay = {q:'', mo:+today().slice(5, 7), yr:+today().slice(0, 4), half:'all', grp:'all'};
+const METHODS = ['GCash', 'Maya', 'Bank transfer', 'Cash'];
+const DEDUCT = [['sss', 'SSS'], ['philhealth', 'PhilHealth'], ['pagibig', 'Pag-IBIG'], ['tax', 'Withholding tax'], ['advance', 'Cash advance'], ['other', 'Other deductions']];
+const pscope = () => isAdmin() ? rows('accounts') : workers();
+const pprof = a => S.profile.find(x => x.id === 'u-' + a.id) || {};
+const pname = a => pprof(a).name || a.name;
+const pdata = a => S.paydata.find(x => x.id === a.id) || {};
+const maskNo = n => n ? '••••' + String(n).replace(/\s/g, '').slice(-4) : '';
+function putDoc(col, id, data) {
+  const {id: _, ...cur} = S[col].find(x => x.id === id) || {}, merged = {...cur, ...data};
+  if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).set(merged));
+  S[col] = [...S[col].filter(x => x.id !== id), {...merged, id}]; refresh();
+}
+function periodOf() {
+  const {mo, yr, half} = F.pay, m = `${yr}-${String(mo).padStart(2, '0')}`, last = new Date(yr, mo, 0).getDate(), d = n => `${m}-${String(n).padStart(2, '0')}`;
+  return {key: `${m}-${half}`, start: d(half === '2' ? 16 : 1), end: d(half === '1' ? 15 : last),
+    label: half === 'all' ? `${MONTHS[mo - 1]} ${yr}` : `${MONTHS[mo - 1]} ${half === '1' ? '1–15' : '16–' + last}, ${yr}`};
+}
+const slipId = a => a.id + '__' + periodOf().key;
+function earnedFor(a, end) {
+  const em = a.email.toLowerCase(), names = [pname(a), a.name].map(n => String(n).trim().toLowerCase());
+  const tasks = S.records.filter(r => r.progress === 'Completed' && !r.paidOn && String(r.worker || '').toLowerCase() === em && earnedOn(r) <= end);
+  const refs = rolesOf(a).includes('supervisor') ? S.records.filter(r => r.supervisor && names.includes(String(r.supervisor).trim().toLowerCase()) && r.referralStatus !== 'Paid' && calc(r).ref > 0 && (r.date || '') <= end) : [];
+  return {tasks, refs, task: r2(tasks.reduce((t, r) => t + num(r.cost), 0)), ref: r2(refs.reduce((t, r) => t + calc(r).ref, 0))};
+}
+function slip(a) {
+  const P = periodOf(), rec = S.payslips.find(x => x.id === slipId(a)) || {}, paid = rec.status === 'Paid', e = earnedFor(a, P.end);
+  const basic = num(rec.basic ?? pdata(a).basic), commission = paid ? num(rec.task) : e.task, referral = paid ? num(rec.referral) : e.ref;
+  const extras = num(rec.bonus) + num(rec.allowance), ded = DEDUCT.reduce((t, [k]) => t + num(rec[k]), 0);
+  return {P, rec, e, paid, basic, commission, referral, extras, ded, gross: r2(basic + commission + referral + extras), net: r2(basic + commission + referral + extras - ded)};
+}
+function qrImage(file, done) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); done(c.toDataURL('image/png'));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("That file couldn't be read as a picture. Try a JPG or PNG."); };
+  img.src = url;
+}
+const payTo = a => { const d = pdata(a); return !d.method ? '<span class="muted">Not set yet</span>' : `<div class="row" style="flex-wrap:nowrap;gap:10px">${d.qr ? `<img class="qrmini" src="${esc(d.qr)}" alt="QR">` : ''}<div><b style="font-weight:500">${esc(d.method)}</b><span class="muted" style="display:block;font-size:13px">${esc(maskNo(d.account)) || 'No number'}</span></div></div>`; };
+const whoCell = (a, size) => `<div class="pcell">${avatar({name: pname(a), photo: pprof(a).photo}, size)}<div><b>${esc(pname(a))}</b><span>${esc(roleNames(a).join(', '))}${a.team ? ' · ' + esc(a.team) : ''}</span></div></div>`;
+
+views.payroll = {
+  nav:['Payroll', 'money'],
+  mount: () => head(isAdmin() ? 'Admin' : 'HR Generalist', isAdmin() ? 'Payroll' : 'Workforce payroll',
+      isAdmin() ? 'Pay everyone in the company: basic pay, task commissions, referral shares, extras and deductions.' : 'Pay the workforce: task commissions, extras and deductions for each cut-off.',
+      `<button class="btn" data-act="pay-csv">${icon('download')}Export CSV</button>`)
+    + `<div class="toolbar">${searchBox('pq', 'Search member', F.pay.q)}<select class="field" id="pmo" aria-label="Month" style="min-width:140px">${options(MONTHS.map((m, i) => [i + 1, m]), F.pay.mo)}</select><select class="field" id="pyr" aria-label="Year" style="min-width:100px">${options(years(), F.pay.yr)}</select><select class="field" id="phalf" aria-label="Cut-off" style="min-width:150px">${options([['all', 'Whole month'], ['1', '1st to 15th'], ['2', '16th to end']], F.pay.half)}</select>${isAdmin() ? `<select class="field" id="pgrp" aria-label="Group" style="min-width:160px">${options([['all', 'Everyone'], ['workforce', 'Workforce'], ['supervisor', 'Supervisors'], ['staff', 'HR and heads']], F.pay.grp)}</select>` : ''}</div>`
+    + `<div class="kpis" id="pk"></div><div class="table"><table>${th(['Member', 'Pay to', '>Basic', '>Commission', '>Extras', '>Deductions', '>Net pay', 'Status', '>Actions'])}<tbody id="pb"></tbody></table></div><p class="muted" id="pn" style="margin-top:14px"></p>`,
+  update() {
+    const g = F.pay.grp, inGrp = a => g === 'all' || (g === 'workforce' ? rolesOf(a).includes('workforce') : g === 'supervisor' ? rolesOf(a).includes('supervisor') : rolesOf(a).some(k => k === 'hr' || k === 'head'));
+    const list = pscope().filter(a => (!isAdmin() || inGrp(a)) && matches(F.pay.q, pname(a), a.email, a.team)).map(a => ({a, s: slip(a)}))
+      .sort((x, y) => (x.s.paid - y.s.paid) || pname(x.a).localeCompare(pname(y.a)));
+    const sum = (f, l = list) => l.reduce((t, x) => t + f(x.s), 0), kpi = (l, v, n) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div><span class="muted">${n}</span></div>`;
+    paint('#pk', kpi('Members', list.length, esc(periodOf().label)) + kpi('Net payable', peso(sum(s => s.net, list.filter(x => !x.s.paid))), plural(list.filter(x => !x.s.paid).length, 'payslip') + ' unpaid')
+      + kpi('Paid', peso(sum(s => s.net, list.filter(x => x.s.paid))), plural(list.filter(x => x.s.paid).length, 'payslip')) + kpi('Deductions', peso(sum(s => s.ded)), 'Withheld this period'));
+    paint('#pb', list.map(({a, s}) => `<tr><td>${whoCell(a, 44)}</td><td>${payTo(a)}</td><td class="r">${peso(s.basic)}</td><td class="r">${peso(s.commission + s.referral)}</td><td class="r">${peso(s.extras)}</td><td class="r">${s.ded ? '−' + peso(s.ded) : peso(0)}</td><td class="r"><b>${peso(s.net)}</b></td>
+      <td><span class="pill ${s.paid ? 'Paid' : 'Unpaid'}">${s.paid ? 'Paid' : s.rec.status ? 'Draft' : 'Unpaid'}</span></td>
+      <td class="r"><button class="btn" data-act="pay-slip" data-id="${esc(a.id)}" data-key="s${esc(a.id)}">Payslip</button><button class="icon" data-act="pay-details" data-id="${esc(a.id)}" data-key="d${esc(a.id)}" aria-label="Pay details for ${esc(pname(a))}">${icon('edit')}</button></td></tr>`).join('')
+      || emptyRow(9, 'No members here', isAdmin() ? 'Add members first, then run their payroll here.' : 'The admin adds workforce members under Members.'));
+    $('#pn').textContent = ready() ? 'Commission is the cost of completed tasks assigned to the member that have not been paid yet, up to the end of the cut-off. Supervisors also get their unpaid referral share.' + (F.pay.mo === 12 ? ' Reminder: the 13th month pay of regular employees is due on or before December 24.' : '') : '';
+  }
+};
+
+function paySlip(id) {
+  const a = pscope().find(x => x.id === id); if (!a) return;
+  const s = slip(a), P = s.P, rec = s.rec, pd = pdata(a), locked = s.paid, key = slipId(a);
+  const inp = (n, l, v) => `<div><label class="lbl" for="ps-${n}">${l}</label><input class="field" type="number" min="0" step="any" id="ps-${n}" name="${n}" value="${num(v)}" ${locked ? 'disabled' : ''}></div>`;
+  const ro = (l, v) => `<div><span class="lbl">${l}</span><div class="field ro">${v}</div></div>`;
+  modal.className = '';
+  modal.innerHTML = `<form novalidate>${dhead('Payslip', esc(P.label))}<div class="lerr" id="perr" role="alert" hidden></div>
+    <div style="margin:4px 0 14px">${whoCell(a, 56)}</div>
+    <div class="grid2">${inp('basic', 'Basic pay', s.basic)}${ro('Task commissions', `${peso(s.commission)} <small class="muted">${plural(locked ? (rec.taskIds || []).length : s.e.tasks.length, 'task')}</small>`)}
+      ${s.referral || (!locked && s.e.refs.length) ? ro('Referral share', peso(s.referral)) : ''}${inp('bonus', 'Bonus or incentive', rec.bonus)}${inp('allowance', 'Allowance', rec.allowance)}</div>
+    <h3 style="margin:18px 0 2px">Deductions</h3><p class="muted">SSS, PhilHealth, Pag-IBIG and withholding tax apply to regular employees only. Enter the employee share from the current official tables.</p>
+    <div class="grid2">${DEDUCT.map(([k, l]) => inp(k, l, rec[k])).join('')}</div><div class="ptotals" id="pt"></div>
+    <h3 style="margin:6px 0 8px">Pay to</h3>
+    <div class="row" style="align-items:flex-start;gap:18px">${pd.qr ? `<div class="qrbox" style="cursor:default;border-style:solid"><img src="${esc(pd.qr)}" alt="Payout QR"></div>` : ''}<div style="min-width:0"><b>${esc(pd.method || 'No payment method yet')}</b><p class="muted" style="margin:4px 0;overflow-wrap:anywhere">${esc([pd.accName, pd.account, pd.bank].filter(Boolean).join(' · ')) || 'Add the account in Pay details.'}</p></div></div>
+    <div class="grid2" style="margin-top:12px"><div><label class="lbl" for="ps-reference">Payment reference no.</label><input class="field" id="ps-reference" name="reference" value="${esc(rec.reference)}" ${locked ? 'disabled' : ''}></div><div><label class="lbl" for="ps-note">Note</label><input class="field" id="ps-note" name="note" value="${esc(rec.note)}" ${locked ? 'disabled' : ''}></div></div>
+    ${locked ? `<p class="muted" style="margin-top:10px">Paid on ${fdate(rec.paidOn)}.</p><div class="actions"><button type="button" class="btn" data-act="close">Close</button>${isAdmin() ? '<button type="button" class="btn" id="pundo">Undo paid</button>' : ''}</div>`
+      : `<div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn">Save draft</button><button type="button" class="btn primary" id="pmark">Mark as paid</button></div>`}</form>`;
+  const f = $('form', modal), err = m => { const e = $('#perr', modal); e.textContent = m; e.hidden = !m; };
+  const read = () => { const v = Object.fromEntries(new FormData(f)), o = {}; ['basic', 'bonus', 'allowance', ...DEDUCT.map(d => d[0])].forEach(k => o[k] = Math.max(num(v[k]), 0)); o.reference = String(v.reference || '').trim(); o.note = String(v.note || '').trim(); return o; };
+  const totals = () => { const o = locked ? rec : read(), gross = num(o.basic) + s.commission + s.referral + num(o.bonus) + num(o.allowance), ded = DEDUCT.reduce((t, [k]) => t + num(o[k]), 0);
+    $('#pt', modal).innerHTML = `<div>Gross<b>${peso(gross)}</b></div><div>Deductions<b>${peso(ded)}</b></div><div>Net pay<b>${peso(gross - ded)}</b></div>`; return gross - ded; };
+  totals(); f.oninput = totals;
+  const base = () => ({email: a.email, period: P.key, start: P.start, end: P.end, label: P.label, ...read()});
+  f.onsubmit = e => { e.preventDefault(); if (locked) return; putDoc('payslips', key, {...base(), status: 'Draft'}); modal.close(); toast('Payslip saved.'); };
+  $('#pmark', modal)?.addEventListener('click', () => {
+    if (totals() <= 0) return err('Net pay must be above ₱0 to mark it as paid.');
+    if (!pd.method) return err('Add a payment method in Pay details first.');
+    putDoc('payslips', key, {...base(), status: 'Paid', paidOn: today(), paidBy: curEmail, method: pd.method, task: s.e.task, referral: s.e.ref, taskIds: s.e.tasks.map(r => r.id), refIds: s.e.refs.map(r => r.id)});
+    s.e.tasks.forEach(r => patch('records', r.id, {paidOn: today()})); s.e.refs.forEach(r => patch('records', r.id, {referralStatus: 'Paid'}));
+    create('history', {by: curEmail, what: 'Paid payroll ' + P.label, item: pname(a), kind: 'payroll'}); modal.close(); toast('Marked as paid.');
+  });
+  $('#pundo', modal)?.addEventListener('click', () => {
+    putDoc('payslips', key, {status: 'Draft', paidOn: ''}); (rec.taskIds || []).forEach(t => patch('records', t, {paidOn: ''})); (rec.refIds || []).forEach(t => patch('records', t, {referralStatus: 'Pending'}));
+    create('history', {by: curEmail, what: 'Undid paid payroll ' + P.label, item: pname(a), kind: 'payroll'}); modal.close(); toast('Payslip reopened.');
+  });
+  modal.showModal();
+}
+
+function payForm(id) {
+  const a = rows('accounts').find(x => x.id === id); if (!a) return;
+  const self = !isAdmin() && myAcct()?.id === id; if (!self && !pscope().some(x => x.id === id)) return;
+  const pd = pdata(a), yr = today().slice(0, 4); let qr = pd.qr || '';
+  const accrued = S.payslips.filter(x => x.email === a.email && x.status === 'Paid' && String(x.start).startsWith(yr)).reduce((t, x) => t + num(x.basic), 0) / 12;
+  modal.className = '';
+  modal.innerHTML = `<form novalidate>${dhead('Pay details', 'Where and how this member is paid. Keep these accurate before releasing payroll.')}<div style="margin:4px 0 14px">${whoCell(a, 56)}</div>
+    <div class="grid2"><div class="full"><span class="lbl">Payout QR (bank or e-wallet)</span><div class="row" style="align-items:flex-end;gap:16px"><label class="qrbox"><span id="qrshow"></span><input type="file" id="qrfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="qrrm">Remove QR</button></div></div>
+    ${control({n:'method', label:'Payment method', opts:[['', 'Choose…'], ...METHODS], v:pd.method || ''})}${control({n:'accName', label:'Account name', v:pd.accName})}${control({n:'account', label:'Account or mobile number', v:pd.account})}${control({n:'bank', label:'Bank name (for bank transfer)', v:pd.bank})}
+    ${self ? '' : control({n:'cls', label:'Classification', opts:['Commission-based (freelance)', 'Regular employee'], v:pd.cls || 'Commission-based (freelance)'}) + control({n:'basic', label:'Basic pay per cut-off (₱)', type:'number', v:pd.basic ?? 0})}
+    ${control({n:'tin', label:'TIN', v:pd.tin})}${control({n:'sssNo', label:'SSS number', v:pd.sssNo})}${control({n:'phNo', label:'PhilHealth number', v:pd.phNo})}${control({n:'pagibigNo', label:'Pag-IBIG number', v:pd.pagibigNo})}</div>
+    ${!self && pd.cls === 'Regular employee' ? `<p class="muted" style="margin-top:10px">13th month accrued in ${yr}: <b>${peso(accrued)}</b> (one twelfth of basic pay paid so far). Due on or before December 24.</p>` : ''}${actions('Save')}</form>`;
+  const f = $('form', modal), show = () => { $('#qrshow', modal).innerHTML = qr ? `<img src="${esc(qr)}" alt="Payout QR">` : '<span>Click to upload your QR</span>'; };
+  show();
+  $('#qrfile', modal).onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) qrImage(file, d => { qr = d; show(); }); };
+  $('#qrrm', modal).onclick = () => { qr = ''; show(); };
+  f.onsubmit = e => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(f)), t = k => String(v[k] || '').trim();
+    putDoc('paydata', a.id, {email: a.email, method: v.method || '', accName: t('accName'), account: t('account'), bank: t('bank'), tin: t('tin'), sssNo: t('sssNo'), phNo: t('phNo'), pagibigNo: t('pagibigNo'), qr, ...(self ? {} : {cls: v.cls, basic: Math.max(num(v.basic), 0)})});
+    modal.close(); toast('Pay details saved.');
+  };
+  modal.showModal();
+}
+
+function payCsv() {
+  const P = periodOf(), q = v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const head = ['Name', 'Email', 'Roles', 'Method', 'Account name', 'Account number', 'Bank', 'Basic', 'Commission', 'Referral', 'Bonus', 'Allowance', ...DEDUCT.map(d => d[1]), 'Gross', 'Deductions', 'Net pay', 'Status', 'Paid on', 'Reference'];
+  const body = pscope().map(a => { const s = slip(a), d = pdata(a), r = s.rec; return [pname(a), a.email, roleNames(a).join(' / '), d.method || '', d.accName || '', d.account || '', d.bank || '', s.basic, s.commission, s.referral, num(r.bonus), num(r.allowance), ...DEDUCT.map(([k]) => num(r[k])), s.gross, s.ded, s.net, s.paid ? 'Paid' : 'Unpaid', r.paidOn || '', r.reference || '']; });
+  const blob = new Blob(['\ufeff' + [head, ...body].map(r => r.map(q).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const u = URL.createObjectURL(blob), l = Object.assign(document.createElement('a'), {href: u, download: `payroll-${P.key}.csv`});
+  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
 
 /* ---------- workforce ---------- */
 /* These screens never read revenue, profit or reserve. "Commission" is the task's cost. */
@@ -1409,7 +1549,7 @@ const forms = {
       {n:'client', label:'Client name', v:r?.client, req:true, ph:'e.g. Maria Santos'},
       {n:'business', label:'Business name', v:r?.business ?? rows('businesses')[0]?.name, req:true, opts:bizOptions(r?.business)},
       {n:'supervisor', label:'Supervisor', v:r?.supervisor ?? '', opts:supOptions(r?.business ?? rows('businesses')[0]?.name, r?.supervisor)},
-      {n:'date', label:'Date', type:'date', v:r?.date ?? `${FY}-01-01`, req:true},
+      {n:'date', label:'Date', type:'date', v:r?.date ?? today(), req:true},
       {n:'team', label:'Team handling', opts:CHOICES.team, v:r?.team ?? ''},
       {n:'worker', label:'Workforce assigned', opts:[['', 'Open to workforce'], ...workers().map(a => [a.email, a.name])], v:takenBy(r || {})?.email ?? ''},
       {n:'progress', label:'Progress', opts:CHOICES.progress, v:r?.progress},
@@ -1676,7 +1816,7 @@ const SCREENS = {
   workforce: PERSONAL,
   supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
   head: ['workload','review'],
-  hr: ['people','requests']
+  hr: ['people','payroll','requests']
 };
 const SHARED = ['org','suggestions','profile'];
 const role = () => !curEmail ? 'out' : isAdmin() ? 'admin' : myAcct() ? [...rolesOf(myAcct())].sort().join('+') : 'wait';
@@ -1693,12 +1833,16 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','suggestions','profile'];
+const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','review','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act, id, col, v} = b.dataset;
   if (act === 'close') modal.close();
+  else if (act === 'pay-slip') paySlip(id);
+  else if (act === 'pay-details') payForm(id);
+  else if (act === 'my-pay') myAcct()?.id && payForm(myAcct().id);
+  else if (act === 'pay-csv') payCsv();
   else if (act === 'cancel-task') cancelTask(id);
   else if (act === 'restore-task') restoreTask(id);
   else if (act === 'client') showClient(id);
@@ -1768,12 +1912,16 @@ document.addEventListener('click', e => {
   else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
 });
 $('#view').addEventListener('input', e => {
-  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli};
+  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli, pq: F.pay};
   if (map[e.target.id]) { map[e.target.id].q = e.target.value; refresh(); }
 });
 $('#view').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'tsup') F.task.sup = t.value;
+  else if (t.id === 'pmo') F.pay.mo = +t.value;
+  else if (t.id === 'pyr') F.pay.yr = +t.value;
+  else if (t.id === 'phalf') F.pay.half = t.value;
+  else if (t.id === 'pgrp') F.pay.grp = t.value;
   else if (t.id === 'myear') F.money.year = +t.value;
   else if (t.id === 'syear') F.sheet.year = +t.value;
   else if (t.id === 'smonth') F.sheet.month = +t.value;
