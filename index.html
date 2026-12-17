@@ -1279,7 +1279,8 @@ views.mydash = {
         <div class="row" style="justify-content:space-between"><span class="tag ${open.length ? 'amber' : 'green'}">${open.length ? 'In progress' : 'Completed'}</span><span class="tag line ${esc(pr)}">${esc(pr)}</span></div>
         <p>Task done: <b>${n}</b> / ${l.length}</p><div class="pbar"><u style="width:${Math.round(n / l.length * 100)}%"></u></div>
         <div class="row">${[...new Set(l.map(r => r.team).filter(Boolean))].map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
-        ${due ? `<span class="tag red" style="align-self:flex-start">Due date: ${fdate(due.deadline)}</span>` : ''}</section>`; }).join('')
+        ${due ? `<span class="tag red" style="align-self:flex-start">Due date: ${fdate(due.deadline)}</span>` : ''}
+        <button type="button" class="btn primary" data-act="page-details" data-v="${esc(name)}" style="align-self:flex-start">View task details</button></section>`; }).join('')
       || `<section class="card"><p class="muted">${ready() ? 'No pages yet. <a href="#available">Find a task</a> to start.' : 'Loading…'}</p></section>`);
 
     const shown = [...active, ...done].filter(r => matches(F.dash.q, r.client, r.business, r.brief));
@@ -1660,10 +1661,59 @@ function showReceipt(i) {
       <tbody>${(i.items || []).map(x => `<tr><td>${esc(x.desc)}</td><td>${num(x.qty)}</td><td>${amt(x.price)}</td><td>${amt(x.qty * x.price)}</td></tr>`).join('')}</tbody></table>
     <div class="inv-sums">${sum('Subtotal:', m.sub)}${m.disc ? sum('Discount (Flat)', -m.disc) : ''}${m.tax ? sum('Tax:', m.tax) : ''}${sum('Total:', m.tot, 'inv-total')}${m.paid ? sum('Paid:', m.paid) + sum('Balance Due:', m.bal, 'inv-bal') : ''}</div>
     <span class="inv-label">NOTES</span><p>${esc(i.notes) || 'Thank you for choosing us!'}<br>Payment method: ${esc(i.method)}</p></div></div>
-    <div class="actions"><button type="button" class="btn" data-act="close">Close</button><button type="button" class="btn primary" data-print>Print or save as PDF</button></div>`;
+    <div class="actions"><button type="button" class="btn" data-act="close">Close</button><button type="button" class="btn" data-png="${esc(i.id)}">Download PNG</button><button type="button" class="btn primary" data-print>Print or save as PDF</button></div>`;
   modal.showModal();
 }
 modal.addEventListener('click', e => { if (e.target.closest('[data-print]')) window.print(); });
+/* Draws the invoice straight onto a canvas and saves it as a PNG picture. */
+async function invoicePng(i) {
+  const b = bizByName(i.business || ''), m = money(i), W = 800, K = 2, P = 52, FONT = 'Outfit, Inter, system-ui, sans-serif';
+  const amt = n => (n < 0 ? '-' : '') + '₱' + Math.abs(r2(n)).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const cv = document.createElement('canvas'); cv.width = W * K; cv.height = 4000 * K;
+  const g = cv.getContext('2d'); g.scale(K, K); g.fillStyle = '#fff'; g.fillRect(0, 0, W, 4000); g.textBaseline = 'alphabetic';
+  const font = (sz, w = 400) => g.font = `${w} ${sz}px ${FONT}`;
+  const text = (t, x, y, {sz = 14, w = 400, color = '#10201f', align = 'left'} = {}) => { font(sz, w); g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
+  const fit = (t, max) => { t = String(t ?? ''); if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const wrap = (t, max) => { const out = []; for (const para of String(t || '').split('\n')) { let line = ''; for (const word of para.split(' ')) { const test = line ? line + ' ' + word : word; if (g.measureText(test).width > max && line) { out.push(line); line = word; } else line = test; } out.push(line); } return out; };
+  const rule = (y, color = '#e1ebe9', wd = 1) => { g.fillStyle = color; g.fillRect(P, y, W - P * 2, wd); };
+  let y = P + 22;
+  text('INVOICE', P, y, {sz: 34, w: 700}); y += 34;
+  text(i.business || '—', P, y, {sz: 16, w: 600}); y += 20;
+  if (b?.email) { text(b.email, P, y, {sz: 13, color: '#587270'}); y += 20; }
+  y += 18;
+  const top = y;
+  text('BILL TO', P, y, {sz: 11, w: 600, color: '#587270'}); font(15, 600); text(fit(i.client, 330), P, y + 22, {sz: 15, w: 600});
+  [['Invoice #', i.number], ['Date', fdate(i.date)], ['Due Date', fdate(i.due)]].forEach(([l, v], n) => { text(l + ':', W - P - 190, top + n * 20, {sz: 13, color: '#587270'}); text(String(v ?? ''), W - P, top + n * 20, {sz: 13, w: 600, align: 'right'}); });
+  y = top + 66;
+  const cQty = W - P - 250, cPrice = W - P - 120, cTot = W - P;
+  g.fillStyle = '#f3f8f7'; g.fillRect(P, y - 18, W - P * 2, 32);
+  text('ITEM', P + 10, y + 3, {sz: 11, w: 600, color: '#587270'}); text('QTY', cQty, y + 3, {sz: 11, w: 600, color: '#587270', align: 'right'}); text('PRICE', cPrice, y + 3, {sz: 11, w: 600, color: '#587270', align: 'right'}); text('TOTAL', cTot - 10, y + 3, {sz: 11, w: 600, color: '#587270', align: 'right'});
+  y += 34;
+  for (const x of i.items || []) {
+    font(14); text(fit(x.desc, cQty - P - 70), P + 10, y, {sz: 14});
+    text(String(num(x.qty)), cQty, y, {sz: 14, align: 'right'}); text(amt(x.price), cPrice, y, {sz: 14, align: 'right'}); text(amt(x.qty * x.price), cTot - 10, y, {sz: 14, align: 'right'});
+    rule(y + 12); y += 36;
+  }
+  y += 6;
+  const sum = (l, v, strong = false) => { if (strong) { rule(y - 18, '#10201f', 1.5); y += 4; } text(l, W - P - 230, y, {sz: strong ? 16 : 14, w: strong ? 700 : 400, color: strong ? '#10201f' : '#587270'}); text(amt(v), cTot - 10, y, {sz: strong ? 16 : 14, w: strong ? 700 : 400, align: 'right'}); y += strong ? 30 : 26; };
+  sum('Subtotal:', m.sub); if (m.disc) sum('Discount (Flat)', -m.disc); if (m.tax) sum('Tax:', m.tax); sum('Total:', m.tot, true);
+  if (m.paid) { sum('Paid:', m.paid); sum('Balance Due:', m.bal, true); }
+  y += 14;
+  text('NOTES', P, y, {sz: 11, w: 600, color: '#587270'}); y += 22; font(14);
+  for (const line of wrap(i.notes || 'Thank you for choosing us!', W - P * 2)) { text(line, P, y, {sz: 14}); y += 20; }
+  y += 4; text('Payment method: ' + (i.method || '—'), P, y, {sz: 14}); y += P;
+  const out = document.createElement('canvas'); out.width = W * K; out.height = Math.ceil(y * K); out.getContext('2d').drawImage(cv, 0, 0);
+  const blob = await new Promise(ok => out.toBlob(ok, 'image/png')); if (!blob) throw new Error('png');
+  const filename = `${String(i.number || 'invoice').replace(/[^\w.\-]+/g, '_')}.png`;
+  if (dl) await dl.save({filename, data: blob});
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  toast('Invoice saved as PNG.');
+}
+modal.addEventListener('click', async e => {
+  const b = e.target.closest('[data-png]'); if (!b) return;
+  const inv = find('invoices', b.dataset.png); if (!inv) return;
+  try { await invoicePng(inv); } catch (err) { if (!err || err.code !== 'declined') toast("The PNG wasn't saved."); }
+});
 document.addEventListener('click', e => { const b = e.target.closest('[data-receipt]'); if (b) showReceipt(find('invoices', b.dataset.receipt)); });
 
 modal.addEventListener('change', e => {
@@ -1999,6 +2049,12 @@ document.addEventListener('click', e => {
   }
   else if (act === 'wk-prev' || act === 'wk-next') { F.week = addDays(F.week || today(), act === 'wk-next' ? 7 : -7); refresh(); }
   else if (act === 'wk-today') { F.week = ''; refresh(); }
+  else if (act === 'page-details') {
+    const l = mine().filter(r => (r.business || 'No page') === v).sort(byDeadline);
+    modal.className = '';
+    modal.innerHTML = `<div>${dhead(esc(v), 'Details for your tasks on this page.')}${l.map(r => `<section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><b>${esc(r.client)}</b><span class="tag ${r.progress === 'Completed' ? 'green' : 'amber'}">${esc(r.progress || 'Pending')}</span></div><p class="muted">${esc(dueInfo(r).txt)} · ${commission(r)} · Supervisor: ${esc(r.supervisor) || 'Not assigned'}</p>${details(r) || '<p class="muted">No details were added yet.</p>'}</section>`).join('') || '<p class="muted">No tasks here.</p>'}<div class="actions"><button type="button" class="btn" data-act="close">Close</button></div></div>`;
+    modal.showModal();
+  }
   else if (act === 'row') { F.dash.open = F.dash.open === id ? '' : id; refresh(); }
   else if (act === 'mcal') { const c = F.dash.month || today().slice(0, 7); F.dash.month = new Date(Date.UTC(+c.slice(0, 4), +c.slice(5) - 1 + +v, 1)).toISOString().slice(0, 7); refresh(); }
   else if (act === 'month') { F.money.month = +v; refresh(); }
