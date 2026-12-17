@@ -397,90 +397,6 @@ th{background:#faf6ec}
 .mcal .now{background:var(--gold);font-weight:700}
 @media(max-width:1250px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.dgrid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}.kdue.soon{color:var(--amber)}
-
-/* Completion board: supervisors and admin follow submitted work from review to payout */
-.cb-lanes{display:grid;grid-template-columns:repeat(4,minmax(270px,1fr));gap:14px;align-items:start;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
-.cb-lane{--ac:var(--muted);--acbg:#fff;background:var(--soft);border:1px solid var(--line);border-top:3px solid var(--ac);border-radius:14px;padding:12px;min-width:0;scroll-snap-align:start}
-.cb-lane[data-k=review]{--ac:#5b3fc4;--acbg:#efeafd}
-.cb-lane[data-k=revise]{--ac:var(--amber);--acbg:var(--amberbg)}
-.cb-lane[data-k=done]{--ac:var(--green);--acbg:var(--greenbg)}
-.cb-lh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 2px}
-.cb-lh h2{font-size:16px}
-.cb-n{font:700 13px var(--display);background:var(--acbg);color:var(--ac);border:1px solid color-mix(in srgb,var(--ac) 28%,transparent);border-radius:99px;padding:1px 10px;min-width:28px;text-align:center}
-.cb-ld{font-size:12.5px;color:var(--muted);margin:0 2px 12px}
-.cb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.cb-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.cb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
-.cb-top>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cb-card h3{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
-.cb-who{display:flex;align-items:center;gap:8px;font-weight:500;min-width:0}
-.cb-who .av{font-size:10px}
-.cb-tag{border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--soft);color:var(--muted);white-space:nowrap}
-.cb-tag.ok{background:var(--greenbg);color:var(--green)}
-.cb-tag.late{background:var(--redbg);color:var(--red)}
-.cb-rail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.cb-rail li{font-size:11px;color:var(--muted);border-top:3px solid var(--line);padding-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cb-rail li.done{border-color:var(--bar2)}
-.cb-rail li.now{border-color:var(--ac);color:var(--ink);font-weight:600}
-.cb-files{display:grid;gap:6px}
-.cb-file{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
-.cb-file:hover{border-color:var(--ac)}
-.cb-thumb,.cb-ext{width:44px;height:44px;border-radius:6px;flex:none;background:var(--soft)}
-.cb-thumb{object-fit:cover}
-.cb-ext{display:grid;place-items:center;font:700 11px var(--display);color:var(--ac);text-transform:uppercase;border:1px solid var(--line)}
-.cb-fn{display:flex;flex-direction:column;min-width:0}
-.cb-fn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cb-fn small{color:var(--muted)}
-.cb-link{display:flex;align-items:center;gap:8px;font-weight:500;overflow-wrap:anywhere}
-.cb-none{font-size:13px;color:var(--amber);background:var(--amberbg);border-radius:8px;padding:8px 10px;margin:0}
-.cb-note{margin:0;padding:8px 10px;border-left:3px solid var(--amber);background:var(--amberbg);border-radius:0 8px 8px 0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-.cb-note b{display:block;font-size:12px;color:var(--amber)}
-.cb-keep{font-size:12.5px;color:var(--amber);margin:0}
-.cb-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12.5px;color:var(--muted)}
-.cb-meta .cb-age{font-weight:600;color:var(--ink)}
-.cb-meta .cb-age.warn{color:var(--amber)}
-.cb-meta .cb-age.late{color:var(--red)}
-.cb-meta b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
-.cb-actions{display:flex;flex-wrap:wrap;gap:8px}
-.cb-actions .btn{min-height:34px;padding:0 12px}
-.cb-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:13.5px;border:1px dashed var(--bar2);border-radius:10px;background:#fff}
-@media(max-width:700px){.cb-lanes{grid-template-columns:repeat(4,86%)}}
-
-/* Completion board: details dialog with brief, versions and file preview */
-.cb-title{background:none;border:0;padding:0;font:inherit;text-align:left;color:inherit;cursor:pointer}
-.cb-title:hover{color:var(--blue);text-decoration:underline}
-dialog.cb-modal{width:min(1120px,calc(100vw - 24px));padding:0;overflow:hidden}
-dialog.cb-modal[open]{display:flex;flex-direction:column}
-.cbm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
-.cbm-head h2{font-size:22px;margin:2px 0 0;overflow-wrap:anywhere}
-.cbm-head p{margin:0;color:var(--muted);font-size:13.5px}
-.cbm-tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.cbm-body{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);overflow:auto;flex:1;min-height:0}
-.cbm-brief{padding:18px 22px;border-right:1px solid var(--line);background:var(--soft);min-width:0}
-.cbm-brief h3,.cbm-work h3{font-size:15px;margin:0 0 10px}
-.cbm-brief dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;font-size:13.5px}
-.cbm-brief dt{color:var(--muted)}.cbm-brief dd{margin:0;text-align:right}
-.cbm-brief p{margin:0 0 10px;overflow-wrap:anywhere}
-.cbm-work{padding:18px 22px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.cbm-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.cbm-tabs button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 12px;text-align:left;font-weight:600;line-height:1.25}
-.cbm-tabs button small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
-.cbm-tabs button[aria-pressed=true]{border-color:var(--blue);background:var(--tint);color:var(--blue)}
-.cbm-info{display:flex;flex-direction:column;gap:8px;font-size:13.5px}
-.cbm-wk{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
-.cbm-files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.cbm-files li{display:flex;gap:4px;align-items:center}
-.cb-row{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
-.cb-row[aria-pressed=true]{border-color:var(--blue);background:var(--tint)}
-.cb-row .cb-ext{width:36px;height:36px}
-.cb-new{font-size:11px;font-weight:700;background:var(--greenbg);color:var(--green);border-radius:99px;padding:0 7px;margin-left:6px}
-.cbm-pv{min-height:340px;border:1px solid var(--line);border-radius:10px;background:var(--soft);display:grid;place-items:center;overflow:hidden}
-.cbm-pv img{max-width:100%;max-height:62vh;object-fit:contain}
-.cbm-pv iframe{width:100%;height:62vh;border:0;background:#fff}
-.cb-pvmsg{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:24px;color:var(--muted);margin:0}
-.cbm-foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;padding:14px 22px;border-top:1px solid var(--line)}
-.cbm-foot .muted{margin-right:auto}
-@media(max-width:900px){.cbm-body{grid-template-columns:1fr}.cbm-brief{border-right:0;border-bottom:1px solid var(--line)}.cbm-wk{grid-template-columns:1fr}}
 </style>
 
 
@@ -516,7 +432,6 @@ const FY = 2027;
 let dl = null;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const $ = (s, r = document) => r.querySelector(s);
-const modal = $('#modal');  /* declared first: several listeners below use it before the dialogs section */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const r2 = n => Math.round(n * 100) / 100;
@@ -1388,7 +1303,7 @@ function spawnRecurring() {
   for (const r of S.records) {
     if (!r.repeat || r.progress !== 'Completed' || r.nextMade || spawned.has(r.id)) continue;
     spawned.add(r.id);
-    const {id, createdAt, completedAt, approvedAt, submittedAt, submission, submissionFiles, submissions, attachments, revision, revisions, requests, declined, worker, paidOn, nextMade, filesRemovedOn, ...keep} = r;
+    const {id, createdAt, completedAt, approvedAt, submittedAt, submission, submissionFiles, attachments, revision, revisions, requests, declined, worker, paidOn, nextMade, filesRemovedOn, ...keep} = r;
     patch('records', r.id, {nextMade: true});
     create('records', {...keep, date: today(), deadline: r.deadline ? nextDue(r.deadline, r.repeat) : '', progress: 'Pending', worker: '', requests: [], referralStatus: 'Pending', paymentStatus: 'Unpaid'});
   }
@@ -1503,13 +1418,12 @@ const canAccept = () => isAdmin() || has('supervisor') || has('hr');
 const counts = () => ({
   requests: S.records.filter(r => !takenBy(r) && working(r)).flatMap(r => asked(r)).filter(e => workers().some(a => a.email.toLowerCase() === e)).length,
   review: S.records.filter(r => r.progress === 'For Review').length,
-  board: S.records.filter(r => r.progress === 'For Review').length,
   overdue: S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline < today()).length,
   unpaid: S.records.filter(r => r.progress === 'Completed' && takenBy(r) && !r.paidOn).length
 });
 function paintCounts() {
   const c = counts();
-  for (const k of ['requests','review','board']) {
+  for (const k of ['requests','review']) {
     const a = $(`#nav a[href="#${k}"]`); if (!a) continue;
     let b = a.querySelector('.ncount'); if (!b) a.appendChild(b = Object.assign(document.createElement('span'), {className: 'ncount'}));
     b.textContent = c[k]; b.hidden = !c[k];
@@ -1608,177 +1522,6 @@ views.review = {
     paint('#po', done.map(r => `<tr><td>${esc(who(r))}</td><td class="muted">${esc(r.client)}</td><td class="muted">${fdate(earnedOn(r))}</td><td class="r">${commission(r)}</td><td class="r">${r.paidOn ? `<span class="pill Paid">Paid ${fdate(r.paidOn)}</span>` : isAdmin() ? `<button class="btn" data-act="pay" data-id="${esc(r.id)}" data-key="p${esc(r.id)}">Mark paid</button>` : '<span class="pill Unpaid">Unpaid</span>'}</td></tr>`).join('') || emptyRow(5, 'No payouts yet', 'Approved workforce tasks show up here.'));
   }
 };
-
-
-/* ---------- completion board: supervisors and admin follow submitted work from review to payout ---------- */
-F.cb = {q:'', biz:'', mem:'', span:'30'};
-const cbThumbs = new Map();
-const cbDay = d => d ? Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5 : NaN;
-const cbAge = d => { const n = cbDay(today()) - cbDay(d); return Number.isFinite(n) ? Math.max(0, Math.round(n)) : null; };
-const cbAgo = n => new Date((cbDay(today()) - n) * 864e5).toISOString().slice(0, 10);
-const CB_STAGES = ['Working', 'Submitted', 'Approved', 'Paid'];
-const cbRail = i => `<ol class="cb-rail" aria-label="Stage: ${CB_STAGES[i]}">${CB_STAGES.map((t, j) => `<li class="${j < i ? 'done' : j === i ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
-const cbFile = a => {
-  const ext = attKind(a.name || ''), img = ['jpg', 'jpeg', 'png'].includes(ext), c = cbThumbs.get(a.path);
-  return `<button type="button" class="cb-file" data-att-open="${esc(a.path)}" data-name="${esc(a.name)}" title="Download ${esc(a.name)}">${img ? `<img class="cb-thumb" alt="" data-cbpath="${esc(a.path)}" ${c && c.exp > Date.now() ? `src="${esc(c.url)}"` : ''}>` : `<span class="cb-ext">${esc(ext.slice(0, 4) || 'file')}</span>`}<span class="cb-fn"><b>${esc(a.name)}</b><small>${a.size ? fsize(a.size) : 'File'}</small></span></button>`;
-};
-const cbKeep = r => {
-  if (r.filesRemovedOn) return `Files removed ${fdate(r.filesRemovedOn)}`;
-  if (r.progress !== 'Completed' || !allFiles(r).length) return '';
-  const at = r.completedAt ? new Date(r.completedAt).toISOString().slice(0, 10) : r.approvedAt, n = cbAge(at);
-  if (n === null) return '';
-  const left = KEEP_DAYS - n;
-  return left > 0 ? `Download now: files are removed in ${plural(left, 'day')}` : 'Files are being removed';
-};
-function cbCard(r, k) {
-  const w = takenBy(r), pr = w && S.profile.find(x => x.id === 'u-' + acctKey(w.email)), id = esc(r.id);
-  const age = cbAge(r.submittedAt), files = r.submissionFiles || [], hasLink = !!link(r.submission, 'x');
-  const stage = {review: 1, revise: 0, done: 2, paid: 3}[k];
-  let tag = '';
-  if (k === 'revise') { const d = dueInfo(r); tag = `<span class="cb-tag ${d.cls === 'late' ? 'late' : ''}">${esc(d.txt)}</span>`; }
-  else if (r.deadline && r.submittedAt) { const late = cbDay(r.submittedAt) - cbDay(r.deadline); tag = late > 0 ? `<span class="cb-tag late">${plural(Math.round(late), 'day')} late</span>` : `<span class="cb-tag ok">On time</span>`; }
-  const ageCls = k === 'review' && age !== null ? (age >= 3 ? 'late' : age >= 1 ? 'warn' : '') : '';
-  const own = w && w.email.toLowerCase() === String(curEmail || '').toLowerCase();
-  const delivery = (hasLink || files.length)
-    ? `<div class="cb-files">${hasLink ? `<div class="cb-link">${icon('arrow')}${link(r.submission, 'Open submitted link')}</div>` : ''}${files.map(cbFile).join('')}</div>`
-    : k === 'review' ? '<p class="cb-none">Submitted with no link or files. Ask the worker in the discussion.</p>' : '';
-  const keep = k === 'done' || k === 'paid' ? cbKeep(r) : '';
-  const acts = k === 'review'
-    ? `<button type="button" class="btn primary" data-act="approve" data-id="${id}" data-key="a${id}" ${own ? 'disabled title="Someone else has to review your own work."' : ''}>Approve</button><button type="button" class="btn" data-act="send-back" data-id="${id}" data-key="b${id}" ${own ? 'disabled' : ''}>Send back</button>`
-    : k === 'done' ? (isAdmin() ? `<button type="button" class="btn" data-act="pay" data-id="${id}" data-key="p${id}">Mark paid</button>` : '<span class="pill Unpaid">Payout with admin</span>')
-    : k === 'paid' ? `<span class="pill Paid">Paid ${fdate(r.paidOn)}</span>` : '';
-  const vc = versionsOf(r).length;
-  const meta = [
-    r.submittedAt ? `<span>Submitted ${fdate(r.submittedAt)}</span>` : '',
-    vc > 1 ? `<span>Version ${vc}</span>` : '',
-    k === 'review' && age !== null ? `<span class="cb-age ${ageCls}">${age === 0 ? 'Waiting since today' : 'Waiting ' + plural(age, 'day')}</span>` : '',
-    num(r.revisions) ? `<span>${num(r.revisions) === 1 ? 'Sent back once' : 'Sent back ' + num(r.revisions) + ' times'}</span>` : '',
-    `<b>${commission(r)}</b>`
-  ].join('');
-  return `<li class="cb-card"><div class="cb-top"><span>${esc(r.business)}</span>${tag}</div><h3><button type="button" class="cb-title" data-cbopen="${id}">${esc(r.client)}</button></h3>
-    <div class="cb-who">${w ? avatar({name: w.name, photo: pr?.photo}, 28) : ''}<span>${esc(w?.name || 'Unassigned')}</span>${w?.team ? `<span class="muted">${esc(w.team)}</span>` : ''}</div>
-    ${cbRail(stage)}${k === 'revise' ? `<p class="cb-note"><b>Asked to change</b>${esc(r.revision)}</p>` : ''}${delivery}${keep ? `<p class="cb-keep">${esc(keep)}</p>` : ''}
-    <div class="cb-meta">${meta}</div><div class="cb-actions">${acts}<button type="button" class="btn" data-cbopen="${id}">Details</button>${threadBtn(r.id)}</div></li>`;
-}
-let cbBusy = false;
-async function cbHydrate() {
-  if (cbBusy || !sb) return; cbBusy = true;
-  try {
-    const need = [...new Set([...document.querySelectorAll('img[data-cbpath]:not([src])')].map(i => i.dataset.cbpath))];
-    for (const path of need) {
-      const {data} = await sb.storage.from(BUCKET).createSignedUrl(path, 600);
-      if (!data?.signedUrl) continue;
-      cbThumbs.set(path, {url: data.signedUrl, exp: Date.now() + 540000});
-      document.querySelectorAll('img[data-cbpath]').forEach(i => { if (i.dataset.cbpath === path) i.src = data.signedUrl; });
-    }
-  } finally { cbBusy = false; }
-}
-views.board = {
-  nav:['Completion board','file'],
-  mount: () => head('Workforce', 'Completion board', 'Follow finished work from the moment it is submitted until it is paid. Check the files, then approve, send back or release payment.')
-    + `<div class="stats" id="cbs"></div><div class="toolbar">${searchBox('cbq', 'Search client, page or member', F.cb.q)}<select class="field" id="cbbiz" aria-label="Page" style="min-width:180px"></select><select class="field" id="cbmem" aria-label="Member" style="min-width:180px"></select><div class="seg end" id="cbseg" role="group" aria-label="Show approved and paid work from"></div></div><div class="cb-lanes" id="cbl"></div>`,
-  update() {
-    const f = F.cb, q = f.q.trim().toLowerCase();
-    const base = S.records.filter(r => inTeam(r) && (takenBy(r) || r.submittedAt) && (r.progress === 'For Review' || r.progress === 'Completed' || (r.progress === 'In Progress' && r.revision)));
-    const biz = [...new Set(base.map(r => r.business).filter(Boolean))].sort(), mem = [...new Map(base.filter(r => takenBy(r)).map(r => [takenBy(r).email.toLowerCase(), takenBy(r).name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
-    $('#cbbiz').innerHTML = options([['', 'All pages'], ...biz], f.biz);
-    $('#cbmem').innerHTML = options([['', 'All members'], ...mem], f.mem);
-    paint('#cbseg', [['30', 'Last 30 days'], ['all', 'All time']].map(([v, l]) => `<button type="button" data-cbspan="${v}" data-key="sp${v}" aria-pressed="${f.span === v}">${l}</button>`).join(''));
-    const list = base.filter(r => (!f.biz || r.business === f.biz) && (!f.mem || takenBy(r)?.email.toLowerCase() === f.mem) && (!q || [r.client, r.business, takenBy(r)?.name].some(x => String(x || '').toLowerCase().includes(q))));
-    const recent = r => f.span === 'all' || String(r.paidOn || earnedOn(r)) >= cbAgo(30);
-    const lanes = [
-      {k:'review', t:'Ready to review', d:'Submitted and waiting for a decision, oldest first.', e:'No submissions are waiting. New ones appear here as soon as someone submits.', rows:list.filter(r => r.progress === 'For Review').sort((a, b) => String(a.submittedAt || '').localeCompare(String(b.submittedAt || '')))},
-      {k:'revise', t:'Sent back', d:'With the worker for changes.', e:'Nothing is out for changes.', rows:list.filter(r => r.progress === 'In Progress').sort(byDeadline)},
-      {k:'done', t:'Approved', d:'Approved, payout not released yet.', e:'Approved work waiting for payout shows up here.', rows:list.filter(r => r.progress === 'Completed' && !r.paidOn).sort((a, b) => earnedOn(a).localeCompare(earnedOn(b)))},
-      {k:'paid', t:'Paid', d:f.span === 'all' ? 'Everything paid out.' : 'Paid in the last 30 days.', e:'No payouts in this period.', rows:list.filter(r => r.progress === 'Completed' && r.paidOn && recent(r)).sort((a, b) => String(b.paidOn).localeCompare(String(a.paidOn)))}
-    ];
-    const wait = lanes[0].rows, ages = wait.map(r => cbAge(r.submittedAt)).filter(n => n !== null), oldest = ages.length ? Math.max(...ages) : null;
-    const month = list.filter(r => r.progress === 'Completed' && String(r.approvedAt || '').slice(0, 7) === today().slice(0, 7));
-    const judged = list.filter(r => r.progress === 'Completed' && r.submittedAt), first = judged.filter(r => !num(r.revisions)).length;
-    paint('#cbs', stat('Waiting for review', wait.length, oldest === null ? 'Nothing is waiting' : `Oldest has waited ${plural(oldest, 'day')}`, 'clock', oldest >= 3 ? 'red' : '')
-      + stat('Files to check', wait.reduce((n, r) => n + (r.submissionFiles || []).length, 0), 'Attached to work waiting for review', 'file')
-      + stat('Approved this month', month.length, `${total_(month)} in commissions`, 'check', 'green')
-      + stat('Approved first time', judged.length ? Math.round(first / judged.length * 100) + '%' : '—', judged.length ? `${first} of ${judged.length} needed no changes` : 'Shows once work is approved', 'users', 'grey'));
-    paint('#cbl', lanes.map(l => `<section class="cb-lane" data-k="${l.k}" aria-labelledby="cbh-${l.k}"><div class="cb-lh"><h2 id="cbh-${l.k}">${l.t}</h2><span class="cb-n">${l.rows.length}</span></div><p class="cb-ld">${l.d}</p>${l.rows.length ? `<ul class="cb-list">${l.rows.map(r => cbCard(r, l.k)).join('')}</ul>` : `<p class="cb-empty">${ready() ? l.e : 'Loading…'}</p>`}</section>`).join(''));
-    cbHydrate();
-  }
-};
-$('#view').addEventListener('input', e => { if (e.target.id === 'cbq') { F.cb.q = e.target.value; refresh(); } });
-$('#view').addEventListener('change', e => { const t = e.target; if (t.id === 'cbbiz') { F.cb.biz = t.value; refresh(); } else if (t.id === 'cbmem') { F.cb.mem = t.value; refresh(); } });
-$('#view').addEventListener('click', e => { const b = e.target.closest('[data-cbspan]'); if (b) { F.cb.span = b.dataset.cbspan; refresh(); } });
-
-
-/* ---------- submission versions, details dialog with preview, and Telegram alerts ---------- */
-/* Every submission is kept as a numbered version. Older records that have only a current submission count as version 1. */
-const versionsOf = r => {
-  if (Array.isArray(r.submissions) && r.submissions.length) return r.submissions;
-  const files = r.submissionFiles || [];
-  return r.submission || files.length ? [{v: 1, at: r.submittedAt || '', by: r.worker || '', link: r.submission || '', files, note: '', asked: ''}] : [];
-};
-let cbM = null, cbTok = 0; const cbBlobs = new Map();
-function cbDetail(id, vi, fi = 0) {
-  const r = find('records', id); if (!r || !(isAdmin() || has('supervisor'))) return;
-  const vs = versionsOf(r), last = vs.length - 1; vi = vi == null ? last : Math.min(Math.max(vi, 0), last);
-  const v = vs[vi] || null, files = v?.files || [], before = new Set((vs[vi - 1]?.files || []).map(a => a.path));
-  fi = Math.min(Math.max(fi, 0), Math.max(files.length - 1, 0)); cbM = {id, vi, fi};
-  const w = takenBy(r), d = dueInfo(r), own = w && w.email.toLowerCase() === String(curEmail || '').toLowerCase();
-  const stage = r.progress === 'Completed' ? (r.paidOn ? 'Paid' : 'Approved') : r.progress === 'For Review' ? 'Ready to review' : r.progress === 'In Progress' && r.revision ? 'Sent back' : r.progress;
-  const brief = details(r) || '<p class="muted">No brief was added to this task.</p>';
-  const tabs = vs.length > 1 ? `<div class="cbm-tabs" role="group" aria-label="Versions">${vs.map((x, i) => `<button type="button" data-cbver="${i}" aria-pressed="${i === vi}">v${x.v || i + 1}${i === last ? ' · latest' : ''}<small>${x.at ? fdate(x.at) : ''}</small></button>`).join('')}</div>` : '';
-  const by = v && (S.accounts.find(a => a.email.toLowerCase() === String(v.by || '').toLowerCase())?.name || w?.name || '');
-  const info = v ? `<div class="cbm-info"><span class="muted">Version ${v.v || vi + 1}${v.at ? ' sent ' + fdate(v.at) : ''}${by ? ' by ' + esc(by) : ''}</span>${vi > 0 && v.asked ? `<p class="cb-note"><b>Changes the supervisor asked for</b>${esc(v.asked)}</p>` : ''}${v.note ? `<p class="cb-note" style="border-color:var(--blue);background:var(--tint)"><b style="color:var(--blue)">Note from the worker</b>${esc(v.note)}</p>` : ''}${link(v.link, 'Open submitted link') ? `<div class="cb-link">${icon('arrow')}${link(v.link, 'Open submitted link')}</div>` : ''}</div>` : '';
-  const pending = r.progress === 'In Progress' && r.revision && vi === last ? `<p class="cb-note"><b>Waiting on changes</b>${esc(r.revision)}</p>` : '';
-  const list = files.length ? `<ul class="cbm-files">${files.map((a, i) => { const ext = attKind(a.name || ''); return `<li><button type="button" class="cb-row" data-cbfile="${i}" aria-pressed="${i === fi}"><span class="cb-ext">${esc(ext.slice(0, 4) || 'file')}</span><span class="cb-fn"><b>${esc(a.name)}</b><small>${a.size ? fsize(a.size) : 'File'}${vi > 0 && !before.has(a.path) ? '<span class="cb-new">New</span>' : ''}</small></span></button><button type="button" class="icon" data-att-open="${esc(a.path)}" data-name="${esc(a.name)}" aria-label="Download ${esc(a.name)}">${icon('download')}</button></li>`; }).join('')}</ul>` : '';
-  const work = !v ? '<p class="cb-none">Nothing has been submitted for this task yet.</p>'
-    : files.length ? `<div class="cbm-wk">${list}<div class="cbm-pv" id="cbpv" aria-live="polite"></div></div>`
-    : `<p class="cb-pvmsg" style="align-items:flex-start;text-align:left;padding:0">${v.removed || r.filesRemovedOn ? `The files of this version were removed${r.filesRemovedOn ? ' on ' + fdate(r.filesRemovedOn) : ''}.` : 'This version has no files, only the link above.'}</p>`;
-  const foot = r.progress === 'For Review' ? (vi === last ? `<button type="button" class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="a${esc(r.id)}" ${own ? 'disabled title="Someone else has to review your own work."' : ''}>Approve</button><button type="button" class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="b${esc(r.id)}" ${own ? 'disabled' : ''}>Send back</button>` : `<span class="muted">You are looking at an older version.</span><button type="button" class="btn primary" data-cbver="${last}">Go to latest version</button>`)
-    : r.progress === 'Completed' && !r.paidOn && isAdmin() ? `<button type="button" class="btn" data-act="pay" data-id="${esc(r.id)}" data-key="p${esc(r.id)}">Mark paid</button>` : '';
-  modal.className = 'cb-modal';
-  modal.innerHTML = `<div class="cbm-head"><div style="min-width:0"><p>${esc(r.business)}${w ? ' · ' + esc(w.name) : ''}</p><h2>${esc(r.client)}</h2><div class="cbm-tags"><span class="pill ${r.progress === 'For Review' ? 'ForReview' : r.progress === 'Completed' ? 'Completed' : 'InProgress'}">${esc(stage)}</span><span class="kdue ${d.cls}">${esc(d.txt)}</span></div></div><button type="button" class="icon" data-act="close" aria-label="Close">${icon('close')}</button></div>
-    <div class="cbm-body"><aside class="cbm-brief"><h3>The brief</h3><dl><dt>Commission</dt><dd>${commission(r)}</dd>${r.skill ? `<dt>Skill</dt><dd>${esc(r.skill)}</dd>` : ''}${r.team ? `<dt>Team</dt><dd>${esc(r.team)}</dd>` : ''}</dl>${brief}</aside>
-    <section class="cbm-work"><h3>Submitted work</h3>${tabs}${pending}${info}${work}</section></div>
-    <div class="cbm-foot">${foot}${threadBtn(r.id, 'Discussion')}<button type="button" class="btn" data-act="close">Close</button></div>`;
-  if (!modal.open) modal.showModal();
-  if (files[fi]) cbShow(files[fi]);
-}
-async function cbShow(a) {
-  const box = $('#cbpv', modal); if (!box || !sb) return;
-  const ext = attKind(a.name || ''), tok = ++cbTok, dl = `<button type="button" class="btn primary" data-att-open="${esc(a.path)}" data-name="${esc(a.name)}">${icon('download')}Download</button>`;
-  if (!['jpg', 'jpeg', 'png', 'pdf'].includes(ext)) { box.innerHTML = `<div class="cb-pvmsg">${icon('file')}<b>${esc(a.name)}</b><span>Word files cannot be previewed here.</span>${dl}</div>`; return; }
-  const hit = cbBlobs.get(a.path);
-  if (hit) { box.innerHTML = hit; return; }
-  box.innerHTML = '<p class="cb-pvmsg">Loading preview…</p>';
-  const {data, error} = await sb.storage.from(BUCKET).createSignedUrl(a.path, 600);
-  if (tok !== cbTok) return;
-  if (error || !data) { box.innerHTML = '<p class="cb-pvmsg">That file is no longer available.</p>'; return; }
-  let html;
-  if (ext === 'pdf') {
-    try { const res = await fetch(data.signedUrl); if (!res.ok) throw 0; const u = URL.createObjectURL(new Blob([await res.blob()], {type: 'application/pdf'})); html = `<iframe title="${esc(a.name)}" src="${u}"></iframe>`; cbBlobs.set('u:' + a.path, u); }
-    catch { html = `<div class="cb-pvmsg">${icon('file')}<span>This PDF could not be previewed in the page.</span>${dl}</div>`; }
-  } else html = `<img alt="${esc(a.name)}" src="${esc(data.signedUrl)}">`;
-  if (ext !== 'pdf' || html.startsWith('<iframe')) cbBlobs.set(a.path, html);
-  if (tok === cbTok) box.innerHTML = html;
-}
-modal.addEventListener('click', e => {
-  if (!modal.classList.contains('cb-modal') || !cbM) return;
-  const v = e.target.closest('[data-cbver]'), f = e.target.closest('[data-cbfile]');
-  if (v) cbDetail(cbM.id, +v.dataset.cbver, 0);
-  else if (f) cbDetail(cbM.id, cbM.vi, +f.dataset.cbfile);
-  else if (e.target.closest('[data-act="approve"],[data-act="pay"]')) setTimeout(() => modal.close(), 0);
-});
-modal.addEventListener('close', () => {
-  cbM = null; cbTok++; modal.classList.remove('cb-modal');
-  for (const [k, u] of cbBlobs) if (k.startsWith('u:')) URL.revokeObjectURL(u); cbBlobs.clear();
-});
-$('#view').addEventListener('click', e => { const b = e.target.closest('[data-cbopen]'); if (b) cbDetail(b.dataset.cbopen); });
-
-/* Sends a Telegram alert through the "notify" Supabase function (see NOTIFICATIONS.md). Does nothing if it is not set up. */
-function notify(type, r, extra = {}) {
-  if (!sb) return;
-  const w = takenBy(r);
-  Promise.resolve(sb.functions.invoke('notify', {body: {type, client: r.client, business: r.business, worker: w?.name || '', by: profile().name || curEmail, url: location.href.split('#')[0], ...extra}})).catch(() => {});
-}
 
 /* ---------- workforce head: confirm and edit the tasks of their own team ---------- */
 F.ht = {q:'', mem:'', st:''};
@@ -1916,6 +1659,7 @@ $('#view').addEventListener('submit', e => {
 });
 
 /* ---------- dialogs ---------- */
+const modal = $('#modal');
 const dhead = (title, desc) => `<div class="dhead"><h2>${title}</h2><button type="button" class="icon" data-act="close" aria-label="Close">${icon('close')}</button></div><p class="muted">${desc}</p>`;
 const actions = (label, cls = 'primary') => `<div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn ${cls}">${label}</button></div>`;
 const control = (x) => {
@@ -2007,7 +1751,7 @@ document.addEventListener('click', async e => {
 });
 const fileChips = list => (list || []).length ? `<div class="attview">${list.map(a => `<button type="button" class="btn" data-att-open="${esc(a.path)}" data-name="${esc(a.name)}">${icon('file')}${esc(a.name)}</button>`).join('')}</div>` : '';
 const attView = r => fileChips(r.attachments);
-const allFiles = r => { const seen = new Set(); return [...(r.attachments || []), ...(r.submissionFiles || []), ...(r.submissions || []).flatMap(v => v.files || [])].filter(a => a?.path && !seen.has(a.path) && seen.add(a.path)); };
+const allFiles = r => [...(r.attachments || []), ...(r.submissionFiles || [])];
 /* Completed tasks lose their files KEEP_DAYS days after completion. The server does this on a schedule (see SETUP.md); an admin session does it too as a backup. */
 let sweeping = false;
 async function sweepFiles() {
@@ -2019,27 +1763,21 @@ async function sweepFiles() {
       if (!at) { patch('records', r.id, {completedAt: Date.now()}); continue; }
       if (Date.now() - at < KEEP_DAYS * 864e5) continue;
       const {error} = await sb.storage.from(BUCKET).remove(allFiles(r).map(a => a.path));
-      if (!error) patch('records', r.id, {attachments: [], submissionFiles: [], submissions: (r.submissions || []).map(v => ({...v, removed: (v.files || []).length, files: []})), filesRemovedOn: today()});
+      if (!error) patch('records', r.id, {attachments: [], submissionFiles: [], filesRemovedOn: today()});
     }
   } finally { sweeping = false; }
 }
 /* ---------- submit finished work: link and/or files ---------- */
 function submitWorkForm(r) {
   pend = {}; gone = {}; modal.className = '';
-  modal.innerHTML = `<form>${dhead('Submit work', 'Add a link, upload your finished files, or both. Your supervisor reviews them next.')}${r.revision ? `<p class="cb-note" style="margin-top:12px"><b>Changes your supervisor asked for</b>${esc(r.revision)}</p>` : ''}<div class="grid2"><div class="full"><label class="lbl" for="sw-link">Link to your work (optional)</label><input class="field" id="sw-link" name="link" type="url" placeholder="https://" value="${esc(r.submission)}"></div>${control({n:'submissionFiles', label:'Finished files (PNG, PDF, DOC)', type:'attach', v:r.submissionFiles?.length ? JSON.stringify(r.submissionFiles) : '', full:true})}<div class="full"><label class="lbl" for="sw-note">Note to your reviewer (optional)</label><textarea class="field" id="sw-note" rows="2" maxlength="500" style="width:100%" placeholder="${r.revision ? 'What did you change?' : 'Anything the reviewer should know'}"></textarea></div></div>${actions('Send for review')}</form>`;
+  modal.innerHTML = `<form>${dhead('Submit work', 'Add a link, upload your finished files, or both. Your supervisor reviews them next.')}<div class="grid2"><div class="full"><label class="lbl" for="sw-link">Link to your work (optional)</label><input class="field" id="sw-link" name="link" type="url" placeholder="https://" value="${esc(r.submission)}"></div>${control({n:'submissionFiles', label:'Finished files (PNG, PDF, DOC)', type:'attach', v:r.submissionFiles?.length ? JSON.stringify(r.submissionFiles) : '', full:true})}</div>${actions('Send for review')}</form>`;
   $('form', modal).onsubmit = e => {
     e.preventDefault();
     const link = $('#sw-link', modal).value.trim(), existing = attOf($('input[name=submissionFiles]', modal).value);
     if (link && !/^https?:\/\/\S+$/i.test(link)) return toast('Enter a link that starts with https://');
     if (!link && !existing.length && !pendOf('submissionFiles').length) return toast('Add a link or at least one file.');
-    const prev = versionsOf(r), note = $('#sw-note', modal).value.trim(), asked = r.revision || '';
-    gone.submissionFiles = [];  /* files dropped from this version stay in storage, so older versions keep theirs */
     const up = saveAttachments('submissionFiles', existing, 'work/'); modal.close();
-    up.then(list => {
-      const ver = {v: prev.length + 1, at: today(), by: curEmail, link, files: list, note, asked};
-      patch('records', r.id, {submission: link, submissionFiles: list, submissions: [...prev, ver], progress: 'For Review', submittedAt: today()});
-      notify('submitted', r, {version: ver.v, files: list.length, hasLink: !!link, note}); toast('Sent for review.');
-    });
+    up.then(list => { patch('records', r.id, {submission: link, submissionFiles: list, progress: 'For Review', submittedAt: today()}); toast('Sent for review.'); });
   };
   modal.showModal(); paintAtt(modal);
 }
@@ -2409,7 +2147,7 @@ let shownRole = null;
 const PERSONAL = ['mydash','available','mysheet'];
 const SCREENS = {
   workforce: PERSONAL,
-  supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review','board'],
+  supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
   head: [...PERSONAL, 'workload', 'teamtasks', 'review'],
   hr: ['people','payroll','requests','alltasks']
 };
@@ -2428,7 +2166,7 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','board','people','org','suggestions','profile'];
+const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2508,8 +2246,8 @@ document.addEventListener('click', e => {
   else if (['approve','send-back','pay'].includes(act)) {
     const r = find('records', id); if (!r || !(isAdmin() || has('supervisor') || has('head')) || !inTeam(r)) return;
     if (act !== 'pay' && takenBy(r)?.email.toLowerCase() === curEmail) return toast('Someone else has to review your own work.');
-    if (act === 'approve' && r.progress === 'For Review') { patch('records', id, {progress: 'Completed', approvedAt: today(), revision: ''}); notify('approved', r); toast('Approved.'); }
-    else if (act === 'send-back') noteForm('Send back', 'The worker sees this note on the task.', '<textarea class="field" id="nf" rows="4" style="width:100%" required></textarea>', 'What needs changing', v => { patch('records', id, {progress: 'In Progress', revision: v, revisions: num(r.revisions) + 1}); notify('sent_back', r, {note: v}); toast('Sent back.'); });
+    if (act === 'approve' && r.progress === 'For Review') { patch('records', id, {progress: 'Completed', approvedAt: today(), revision: ''}); toast('Approved.'); }
+    else if (act === 'send-back') noteForm('Send back', 'The worker sees this note on the task.', '<textarea class="field" id="nf" rows="4" style="width:100%" required></textarea>', 'What needs changing', v => { patch('records', id, {progress: 'In Progress', revision: v, revisions: num(r.revisions) + 1}); toast('Sent back.'); });
     else if (act === 'pay' && isAdmin() && !r.paidOn) { patch('records', id, {paidOn: today()}); toast('Marked paid.'); }
   }
   else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
