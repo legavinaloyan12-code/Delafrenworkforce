@@ -516,6 +516,7 @@ const FY = 2027;
 let dl = null;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const $ = (s, r = document) => r.querySelector(s);
+const modal = $('#modal');  /* declared first: several listeners below use it before the dialogs section */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const r2 = n => Math.round(n * 100) / 100;
@@ -1915,7 +1916,6 @@ $('#view').addEventListener('submit', e => {
 });
 
 /* ---------- dialogs ---------- */
-const modal = $('#modal');
 const dhead = (title, desc) => `<div class="dhead"><h2>${title}</h2><button type="button" class="icon" data-act="close" aria-label="Close">${icon('close')}</button></div><p class="muted">${desc}</p>`;
 const actions = (label, cls = 'primary') => `<div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn ${cls}">${label}</button></div>`;
 const control = (x) => {
