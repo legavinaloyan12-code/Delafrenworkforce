@@ -373,7 +373,7 @@ th{background:#faf6ec}
 .onode{position:relative;width:240px;max-width:100%;background:#fff;color:#10201f;border:1px solid var(--line);border-radius:10px;padding:34px 16px 14px;overflow-wrap:anywhere}
 .onode>img,.onode>.av{position:absolute;top:-22px;left:14px;border:2px solid #fff}
 .onode b{display:block;font-weight:600}.onode span:not(.av){display:block;font-size:12.5px;color:var(--muted)}
-.ncount{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}.scost{font-size:24px;font-weight:700}.otop{padding-top:24px}.otier{border-top:1px solid var(--line);padding-top:12px;text-align:center}.otier .ogrid{border:0;padding-top:34px;padding-bottom:12px}
+.stitle{margin:2px 0;font-size:14px;font-weight:600;overflow-wrap:anywhere}.ncount{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}.scost{font-size:24px;font-weight:700}.otop{padding-top:24px}.otier{border-top:1px solid var(--line);padding-top:12px;text-align:center}.otier .ogrid{border:0;padding-top:34px;padding-bottom:12px}
 @media(min-width:1000px){header.top nav a{padding-block:6px}}
 .topbar{display:flex;gap:16px;align-items:center;justify-content:space-between;background:#ffffff80;border-radius:14px;padding:8px 14px;margin-bottom:20px}
 .topbar .search{flex:1;background:none;border:0}
@@ -615,9 +615,11 @@ function kcard(r) {
   </div>`;
 }
 /* ---------- task schedule ---------- */
+/* The saved short title, or else the start of the brief, or the skill needed. */
+const shortTitle = r => { const t = String(r.title || '').trim() || String(r.brief || '').trim().split('\n')[0] || (r.skill ? r.skill + ' task' : ''); return t.length > 60 ? t.slice(0, 57).trim() + '…' : t; };
 const TONE = {'Documents':'t-doc', 'Arts & Design':'t-art', 'Technical':'t-tech'};
 function schedCard(r, inner, foot) {
-  return `<article class="scard ${TONE[r.team] || 't-none'}"><div class="shead"><span class="snum">${r.deadline ? +r.deadline.slice(8) : '—'}<small>${r.deadline ? MONTHS[+r.deadline.slice(5, 7) - 1].slice(0, 3) : ''}</small></span><div><h3>${esc(r.client)}</h3><span>${esc(r.business) || 'No page'}</span></div></div>
+  return `<article class="scard ${TONE[r.team] || 't-none'}"><div class="shead"><span class="snum">${r.deadline ? +r.deadline.slice(8) : '—'}<small>${r.deadline ? MONTHS[+r.deadline.slice(5, 7) - 1].slice(0, 3) : ''}</small></span><div><h3>${esc(r.client)}</h3>${shortTitle(r) ? `<p class="stitle">${esc(shortTitle(r))}</p>` : ''}<span>${esc(r.business) || 'No page'}</span></div></div>
     <div class="sbody"><b>${esc(r.team || 'No team yet')}</b><span class="muted">${esc(dueInfo(r).txt)}</span>${inner}</div><div class="sfoot">${foot}</div></article>`;
 }
 function scheduleHTML(list, card) {
@@ -670,7 +672,7 @@ views.tasks = {
     <div id="tbulk"></div><div class="table" id="tlist"><table>${th(['Client name','Business','Supervisor','Handled by','Date','Progress','Deadline','Remarks','>Actions']).replace('<tr>', '<tr><th class="bkc"><input type="checkbox" id="bk-all" aria-label="Select all shown tasks"></th>')}<tbody id="tb"></tbody></table></div><div id="tsched"></div><div class="board" id="tboard"></div><div id="tcal"></div><p class="muted" id="tc" style="margin-top:14px"></p><div id="tcancel" style="margin-top:24px"></div>`,
   update() {
     const f = F.task, all = rows('records'), mode = f.mode || 'schedule', board = mode === 'board', cal = mode === 'calendar', listMode = mode === 'list';
-    const sups = [...new Set([...S.supervisors.map(s => s.name), ...all.map(r => r.supervisor)].filter(Boolean))].sort();
+    const sups = [...new Set([...supNames(), ...all.map(r => r.supervisor)].filter(Boolean))].sort();
     paint('#tmode', [['schedule', 'Schedule'], ['board', 'Board'], ['calendar', 'Calendar'], ['list', 'List']].map(([k, l]) => `<button data-act="tmode" data-v="${k}" data-key="m${k}" aria-pressed="${mode === k}">${l}</button>`).join(''));
     paint('#tseg', ['All', ...CHOICES.progress].map(s => `<button data-act="status" data-v="${s}" data-key="${s}" aria-pressed="${f.st === s}">${s}</button>`).join(''));
     $('#tsup').innerHTML = options([['', 'All supervisors'], ...sups.map(s => [s, s])], f.sup);
@@ -792,10 +794,19 @@ views.sheet = {
 const CHOICES = {progress:['Pending','In Progress','For Review','Completed'], paymentStatus:['Unpaid','Partial','Paid'], referralStatus:['Pending','Paid'], team:[['','No team'],'Documents','Arts & Design','Technical']};
 let editing = false;
 /* Supervisors who handle this business; everyone if nobody is assigned to it yet. */
+function supNames() {
+  const off = new Set(), seen = new Map();
+  const add = n => { const v = String(n || '').trim(), k = v.toLowerCase(); if (v && !off.has(k) && !seen.has(k)) seen.set(k, v); };
+  S.supervisors.filter(x => x.status === 'Inactive').forEach(x => off.add(String(x.name || '').trim().toLowerCase()));
+  rows('supervisors').forEach(x => add(x.name));
+  rows('accounts').filter(a => rolesOf(a).includes('supervisor')).forEach(a => add(pname(a)));
+  return [...seen.values()];
+}
+/* Every active supervisor; the ones who handle this business are listed first. */
 function supOptions(business, current) {
-  const b = bizByName(business || ''), all = rows('supervisors');
-  const handlers = all.filter(x => (b && String(x.businessIds || '').split(',').includes(b.id)) || S.records.some(r => r.business === business && r.supervisor === x.name));
-  const names = (handlers.length ? handlers : all).map(x => x.name);
+  const b = bizByName(business || '');
+  const handles = n => S.supervisors.some(x => x.name === n && b && String(x.businessIds || '').split(',').includes(b.id)) || S.records.some(r => r.business === business && r.supervisor === n);
+  const names = supNames().sort((x, y) => handles(y) - handles(x));
   if (current && !names.includes(current)) names.push(current);
   return [['', 'No supervisor'], ...names];
 }
@@ -1310,7 +1321,7 @@ function spawnRecurring() {
   }
 }
 /* ---------- task templates ---------- */
-const TPL_FIELDS = ['business', 'supervisor', 'team', 'priority', 'revenue', 'cost', 'format', 'skill', 'reference', 'brief', 'instructions', 'repeat', 'remarks'];
+const TPL_FIELDS = ['title', 'business', 'supervisor', 'team', 'priority', 'revenue', 'cost', 'format', 'skill', 'reference', 'brief', 'instructions', 'repeat', 'remarks'];
 const tplBar = () => `<div class="tplbar"><select class="field" id="tpl" aria-label="Start from a template">${options([['', S.templates.length ? 'Start from a template…' : 'No templates yet'], ...S.templates.map(t => [t.id, t.name])], '')}</select><button type="button" class="btn" data-tpl="save">Save these details as template</button><button type="button" class="btn" data-tpl="del" hidden>Delete template</button></div>`;
 modal.addEventListener('change', e => {
   if (e.target.id !== 'tpl') return;
@@ -1329,6 +1340,13 @@ modal.addEventListener('click', e => {
     create('templates', {name, data}); toast('Template saved.');
   } else { const t = S.templates.find(x => x.id === $('#tpl', modal).value); if (t && confirm(`Delete the template "${t.name}"?`)) { remove('templates', t.id); $('#tpl', modal).value = ''; b.hidden = true; toast('Template deleted.'); } }
 });
+function showDetails(id) {
+  const r = find('records', id); if (!r) return;
+  const info = [['Page', r.business], ['Team', r.team], ['Skill needed', r.skill], ['Priority', r.priority], ['Deadline', dueInfo(r).txt], ['Commission', commission(r)]];
+  modal.className = '';
+  modal.innerHTML = `<div>${dhead(esc(shortTitle(r) || 'Task details'), esc(r.client))}${info.filter(([, v]) => v).map(([l, v]) => `<p><span class="muted">${l}:</span> ${esc(v)}</p>`).join('')}${details(r) || '<p class="muted">No brief or instructions added yet.</p>'}<div class="actions"><button type="button" class="btn" data-act="close">Close</button></div></div>`;
+  modal.showModal();
+}
 /* ---------- task discussion ---------- */
 const cmtsOf = id => S.comments.filter(c => c.taskId === id).sort((a, b) => num(a.createdAt) - num(b.createdAt));
 const threadBtn = (id, label = '') => { const n = cmtsOf(id).length; return `<button type="button" class="${label ? 'btn' : 'icon'}" data-act="thread" data-id="${esc(id)}" data-key="th${esc(id)}" aria-label="Open discussion">${icon('note')}${label}${n ? `<span class="cbadge">${n}</span>` : ''}</button>`; };
@@ -1490,7 +1508,7 @@ views.available = {
     const mode = F.work.mode || 'schedule';
     paint('#wmode', [['schedule', 'Schedule'], ['calendar', 'Calendar']].map(([k, l]) => `<button data-act="wmode" data-v="${k}" data-key="w${k}" aria-pressed="${mode === k}">${l}</button>`).join(''));
     paint('#wl', mode === 'calendar' ? calendarHTML(list, F.work.cal ||= {view:'month', anchor:today()}, openChip) : scheduleHTML(list, r => schedCard(r, `<p class="scost">${commission(r)}</p>${(r.declined || []).includes(curEmail) ? '<p class="revnote">Your request was declined.</p>' : ''}`,
-      `<button class="btn primary" data-act="take" data-id="${esc(r.id)}" data-key="t${esc(r.id)}" ${asked(r).includes(curEmail) || full ? 'disabled' : ''}>${asked(r).includes(curEmail) ? 'Requested' : full ? `Limit of ${TASK_LIMIT} reached` : (r.declined || []).includes(curEmail) ? 'Request again' : 'Request'}</button>`)));
+      `<button type="button" class="btn" data-act="task-details" data-id="${esc(r.id)}" data-key="td${esc(r.id)}">Details</button><button class="btn primary" data-act="take" data-id="${esc(r.id)}" data-key="t${esc(r.id)}" ${asked(r).includes(curEmail) || full ? 'disabled' : ''}>${asked(r).includes(curEmail) ? 'Requested' : full ? `Limit of ${TASK_LIMIT} reached` : (r.declined || []).includes(curEmail) ? 'Request again' : 'Request'}</button>`)));
     const pages = [...new Set(S.records.filter(r => num(r.revenue) > 0 && r.business).map(r => r.business))].sort();
     paint('#wp', pages.map(p => `<tr><td><b style="font-weight:500">${esc(p)}</b></td><td class="muted">${esc([...new Set(S.records.filter(r => r.business === p).map(r => r.supervisor).filter(Boolean))].join(', ')) || 'Not assigned'}</td><td class="r">${open.filter(r => r.business === p).length}</td></tr>`).join('') || emptyRow(3, 'No earning pages yet', 'They appear once a page has paid work.'));
   }
@@ -1557,6 +1575,7 @@ function teamEdit(id) {
     {n:'skill', label:'Skill needed', opts:[['', 'Any'], ...SKILLS], v:r.skill ?? ''},
     {n:'format', label:'Size or format', v:r.format},
     {n:'reference', label:'Reference link', v:r.reference, full:true},
+    {n:'title', label:'Short task title', v:r.title, full:true},
     {n:'brief', label:'Brief', type:'area', v:r.brief, full:true},
     {n:'remarks', label:'Remarks', type:'area', v:r.remarks, full:true}
   ], v => {
@@ -1875,6 +1894,7 @@ const forms = {
   records(r) {
     openForm(r ? 'Edit record' : 'New record', 'This record appears in Task Track, the spreadsheet and the totals.', [
       {n:'client', label:'Client name', v:r?.client, req:true, ph:'e.g. Maria Santos'},
+      {n:'title', label:'Short task title', v:r?.title, ph:'e.g. Facebook poster for store opening'},
       {n:'business', label:'Business name', v:r?.business ?? rows('businesses')[0]?.name, req:true, opts:bizOptions(r?.business)},
       {n:'supervisor', label:'Supervisor', v:r?.supervisor ?? '', opts:supOptions(r?.business ?? rows('businesses')[0]?.name, r?.supervisor)},
       {n:'date', label:'Date', type:'date', v:r?.date ?? today(), req:true},
@@ -2188,6 +2208,7 @@ document.addEventListener('click', e => {
   else if (act === 'backup') backup(v);
   else if (act === 'password') changePassword();
   else if (act === 'wmode') { F.work.mode = v; refresh(); }
+  else if (act === 'task-details') showDetails(id);
   else if (act === 'av-day') { F.work.mode = 'schedule'; F.week = v; refresh(); }
   else if (act === 'cal-view') { (route === 'available' ? F.work.cal : F.task.cal).view = v; refresh(); }
   else if (act === 'cal-today') { (route === 'available' ? F.work.cal : F.task.cal).anchor = today(); refresh(); }
