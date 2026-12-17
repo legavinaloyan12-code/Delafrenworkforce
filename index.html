@@ -331,6 +331,9 @@ th{background:#faf6ec}
  nav a[aria-current]{background:linear-gradient(90deg,transparent,#fbefd0);color:var(--blue);border-right-color:var(--gold)}
 }
 .user .av{flex:none}
+#tlist th,#tlist td{padding-left:11px;padding-right:11px}
+#tlist td.r{white-space:nowrap}
+@media(min-width:1150px){#need .stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(min-width:1100px){body.notceo .stats.six{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .user .who{display:flex;flex-direction:column;min-width:0;line-height:1.25;text-align:left}
 .user .who b,.user .who small{overflow:hidden;text-overflow:ellipsis}
@@ -426,13 +429,14 @@ const PATHS = {
   arrow:'<path d="M7 17L17 7M8 7h9v9"/>', plus:'<path d="M12 5v14M5 12h14"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   edit:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
 /* ---------- data ---------- */
-const S = {businesses:[], supervisors:[], records:[], invoices:[], profile:[], accounts:[], suggestions:[], history:[]};
+const S = {businesses:[], supervisors:[], records:[], invoices:[], profile:[], accounts:[], suggestions:[], history:[], clients:[], cancelled:[]};
 const loaded = new Set();
 const ready = () => loaded.size === Object.keys(S).length;
 const chains = new Map();
@@ -476,7 +480,7 @@ function create(col, data) {
   S[col].push({...data, id: 'm' + (++memId)}); refresh();
 }
 function patch(col, id, data) {
-  logChange(col, data.paidOn ? 'Marked paid' : data.approvedAt ? 'Approved' : data.worker && data.requests ? 'Accepted request' : 'Changed ' + Object.keys(data).join(', '), S[col].find(x => x.id === id));
+  logChange(col, data.cancelled ? 'Cancelled task' : data.cancelled === '' ? 'Restored task' : data.paidOn ? 'Marked paid' : data.approvedAt ? 'Approved' : data.worker && data.requests ? 'Accepted request' : 'Changed ' + Object.keys(data).join(', '), S[col].find(x => x.id === id) || (col === 'records' ? S.cancelled.find(x => x.id === id) : undefined));
   if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).update(data));
   const x = S[col].find(x => x.id === id); if (x) Object.assign(x, data); saveLocalAccounts(); refresh();
 }
@@ -518,7 +522,8 @@ const stat = (lab, val, sub, ic, tone = '') => `<div class="card stat"><div clas
 const emptyRow = (cols, title, text) => `<tr><td colspan="${cols}" class="empty">${ready() ? `<b>${title}</b>${text}` : 'Loading your records…'}</td></tr>`;
 const th = list => `<thead><tr>${list.map(h => `<th class="${h[0] === '>' ? 'r' : ''}">${h.replace(/^>/, '')}</th>`).join('')}</tr></thead>`;
 const canManage = col => isAdmin() || !['supervisors','businesses','accounts'].includes(col);
-const rowBtns = (col, id, what) => !canManage(col) ? '' : `<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
+const cancelBtn = (id, what) => isAdmin() ? `<button class="icon" data-act="cancel-task" data-id="${esc(id)}" title="Cancel task" aria-label="Cancel task for ${esc(what)}">${icon('ban')}</button>` : '';
+const rowBtns = (col, id, what) => !canManage(col) ? '' : `${col === 'records' ? cancelBtn(id, what) : ''}<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
 const options = (list, sel) => list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const searchBox = (id, ph, val) => `<label class="field search">${icon('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(val)}"></label>`;
 const matches = (q, ...vals) => !q || vals.join(' ').toLowerCase().includes(q.toLowerCase());
@@ -529,7 +534,7 @@ function paint(sel, html) {
 }
 
 /* ---------- views ---------- */
-const F = {task:{q:'', st:'All', sup:'', mode:'schedule', cal:{view:'week', anchor:today()}}, money:{year:FY, month:0}, sheet:{q:'', year:FY, month:0}, inv:{q:''}, rep:{type:'month', date:(today().startsWith(String(FY)) ? today() : FY + '-01-01'), month:(today().startsWith(String(FY)) ? +today().slice(5,7) : 1), year:FY}};
+const F = {task:{q:'', st:'All', sup:'', mode:'schedule', cal:{view:'week', anchor:today()}}, money:{year:FY, month:0}, sheet:{q:'', year:FY, month:0}, inv:{q:''}, cli:{q:''}, rep:{type:'month', date:(today().startsWith(String(FY)) ? today() : FY + '-01-01'), month:(today().startsWith(String(FY)) ? +today().slice(5,7) : 1), year:FY}};
 const views = {};
 
 views.home = {
@@ -542,8 +547,8 @@ views.home = {
     const list = S.records.filter(r => inYear(r, FY)), t = total(list);
     const clients = new Set(list.map(r => (r.client || '').trim().toLowerCase()).filter(Boolean)).size;
     const c = counts();
-    paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
-    paint('#backup', isAdmin() ? '<button class="btn" data-act="backup" data-v="records">Back up tasks (CSV)</button><button class="btn" data-act="backup" data-v="invoices">Back up invoices (CSV)</button>' : '');
+    paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid],['invoices','Overdue invoices',S.invoices.filter(lateInvoice).length]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
+    paint('#backup', isAdmin() ? '<button class="btn" data-act="backup" data-v="records">Back up tasks (CSV)</button><button class="btn" data-act="backup" data-v="invoices">Back up invoices (CSV)</button><button class="btn" data-act="backup-all">Back up everything</button>' : '');
     paint('#hs', stat('Total revenue this year', peso(t.rev), 'Collected across all clients', 'up')
       + (isAdmin() ? stat('Total profit this year', peso(t.profit), 'Revenue less expenses', 'check', 'green') : '')
       + stat('Total clients', clients, `${plural(list.length, 'record')} logged`, 'users', 'grey')
@@ -629,7 +634,7 @@ views.tasks = {
   nav:['Task Track','tasks'],
   mount: () => head('Clients &amp; delivery', 'Task Track', 'Every client engagement, the supervisor responsible, and where the work stands right now.', addBtn('add-record', 'Add task'))
     + `<div class="toolbar">${searchBox('tq', 'Search client, business or remarks', F.task.q)}<div class="seg" id="tmode"></div><div class="seg" id="tseg"></div><select class="field end" id="tsup" aria-label="Supervisor" style="min-width:220px"></select></div>
-    <div class="table" id="tlist"><table>${th(['Client name','Business','Supervisor','Date','Progress','Deadline','Remarks','>Actions'])}<tbody id="tb"></tbody></table></div><div id="tsched"></div><div class="board" id="tboard"></div><div id="tcal"></div><p class="muted" id="tc" style="margin-top:14px"></p>`,
+    <div class="table" id="tlist"><table>${th(['Client name','Business','Supervisor','Date','Progress','Deadline','Remarks','>Actions'])}<tbody id="tb"></tbody></table></div><div id="tsched"></div><div class="board" id="tboard"></div><div id="tcal"></div><p class="muted" id="tc" style="margin-top:14px"></p><div id="tcancel" style="margin-top:24px"></div>`,
   update() {
     const f = F.task, all = rows('records'), mode = f.mode || 'schedule', board = mode === 'board', cal = mode === 'calendar', listMode = mode === 'list';
     const sups = [...new Set([...S.supervisors.map(s => s.name), ...all.map(r => r.supervisor)].filter(Boolean))].sort();
@@ -638,9 +643,11 @@ views.tasks = {
     $('#tsup').innerHTML = options([['', 'All supervisors'], ...sups.map(s => [s, s])], f.sup);
     $('#tseg').hidden = !listMode; $('#tlist').hidden = !listMode; $('#tboard').hidden = !board; $('#tsched').hidden = mode !== 'schedule'; $('#tcal').hidden = !cal;
     const base = all.filter(r => (!f.sup || r.supervisor === f.sup) && matches(f.q, r.client, r.business, r.remarks));
+    const off = S.cancelled.filter(r => (!f.sup || r.supervisor === f.sup) && matches(f.q, r.client, r.business, r.cancelReason)).sort((a, b) => String(b.cancelled).localeCompare(String(a.cancelled)));
+    paint('#tcancel', off.length ? `<div class="table"><div class="panelhead"><h3>Cancelled tasks (${off.length})</h3><span class="muted">Not counted in any totals</span></div><table>${th(['Client name','Business','Cancelled on','Reason', ...(isAdmin() ? ['>Actions'] : [])])}<tbody>${off.map(r => `<tr><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.cancelled)}</td><td class="muted wide">${esc(r.cancelReason)}</td>${isAdmin() ? `<td class="r"><button class="btn" data-act="restore-task" data-id="${esc(r.id)}">Restore</button></td>` : ''}</tr>`).join('')}</tbody></table></div>` : '');
     if (mode === 'schedule') {
       paint('#tsched', scheduleHTML(base, r => schedCard(r, r.remarks ? `<p>${esc(r.remarks)}</p>` : '',
-        `<span class="spill">${esc(r.progress || 'Pending')}</span><span class="spill">${esc(r.supervisor || 'No supervisor')}</span><button class="icon" data-act="edit" data-col="records" data-id="${esc(r.id)}" data-key="se${esc(r.id)}" aria-label="Edit ${esc(r.client)}">${icon('edit')}</button>`)));
+        `<span class="spill">${esc(r.progress || 'Pending')}</span><span class="spill">${esc(r.supervisor || 'No supervisor')}</span><button class="icon" data-act="edit" data-col="records" data-id="${esc(r.id)}" data-key="se${esc(r.id)}" aria-label="Edit ${esc(r.client)}">${icon('edit')}</button>${cancelBtn(r.id, r.client)}`)));
       $('#tc').textContent = ready() ? `Showing ${base.length} of ${plural(all.length, 'task')} by deadline.` : '';
       return;
     }
@@ -734,7 +741,7 @@ views.sheet = {
     paint('#sb', list.map(r => { const c = calc(r); return `<tr><td>${cell(r,'business', esc(r.business) || '—')}</td><td>${cell(r,'client', esc(r.client) || '—')}</td><td>${cell(r,'date', fdate(r.date))}</td><td>${cell(r,'supervisor', esc(r.supervisor) || '—')}</td><td>${cell(r,'team', esc(r.team) || '—')}</td>
       <td>${cell(r,'progress', esc(r.progress || 'Pending'), 'pill ' + esc((r.progress || 'Pending').replace(' ','')))}</td><td>${cell(r,'paymentStatus', esc(r.paymentStatus || 'Unpaid'), 'pill ' + esc(r.paymentStatus || 'Unpaid'))}</td>
       <td class="r">${cell(r,'revenue', peso(c.rev))}</td><td class="r muted">${cell(r,'cost', peso(c.cost))}</td><td class="r blue">${peso(c.alloc)}</td><td class="r">${peso(c.ref)}</td>
-      <td>${cell(r,'referralStatus', esc(r.referralStatus || 'Pending'), 'pill ' + esc(r.referralStatus || 'Pending'))}</td><td class="r">${rowBtns('records', r.id, r.client)}</td></tr>`; }).join('')
+      <td>${isAdmin() ? cell(r,'referralStatus', esc(r.referralStatus || 'Pending'), 'pill ' + esc(r.referralStatus || 'Pending')) : `<span class="pill ${esc(r.referralStatus || 'Pending')}">${esc(r.referralStatus || 'Pending')}</span>`}</td><td class="r">${rowBtns('records', r.id, r.client)}</td></tr>`; }).join('')
       || emptyRow(13, 'No records here', 'Add a record, or pick another year or month.'));
     $('#sf').innerHTML = `<tr><td colspan="7">Totals · ${plural(list.length, 'row')}</td><td class="r">${peso(t.rev)}</td><td class="r">${peso(t.cost)}</td><td class="r blue">${peso(t.alloc)}</td><td class="r">${peso(t.ref)}</td><td colspan="2" class="muted">${peso(t.pending)} pending</td></tr>`;
   }
@@ -751,7 +758,7 @@ function supOptions(business, current) {
   return [['', 'No supervisor'], ...names];
 }
 function editCell(btn) {
-  const {id, f} = btn.dataset, r = find('records', id); if (!r || editing) return;
+  const {id, f} = btn.dataset, r = find('records', id); if (!r || editing || (f === 'referralStatus' && !isAdmin())) return;
   editing = true;
   const sel = f === 'supervisor' ? supOptions(r.business, r.supervisor) : CHOICES[f] || null, el = document.createElement(sel ? 'select' : 'input');
   el.className = 'field'; el.setAttribute('aria-label', f);
@@ -782,6 +789,7 @@ function editCell(btn) {
 const datalists = () => `<datalist id="dl-biz">${S.businesses.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="dl-sup">${[...new Set([...S.supervisors.map(s => s.name), ...S.records.map(r => r.supervisor)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 
 /* ---------- invoices ---------- */
+const lateInvoice = i => !!i.due && i.due < today() && money(i).bal > 0;
 function money(inv) {
   const sub = r2((inv.items || []).reduce((a, i) => a + num(i.qty) * num(i.price), 0));
   const disc = Math.min(num(inv.discount), sub), tax = r2((sub - disc) * num(inv.taxRate) / 100), tot = r2(sub - disc + tax), paid = num(inv.paid);
@@ -799,10 +807,63 @@ views.invoices = {
     const list = all.filter(i => matches(F.inv.q, i.number, i.client, i.business));
     $('#ic').textContent = plural(list.length, 'invoice');
     paint('#ib', list.map(i => { const m = money(i); return `<tr><td><b style="font-weight:500">${esc(i.number)}</b></td><td>${esc(i.client)}</td><td class="muted">${esc(i.business) || '—'}</td><td class="muted">${fdate(i.date)}</td><td class="muted">${fdate(i.due)}</td>
-      <td class="r">${peso(m.tot)}</td><td class="r">${peso(m.paid)}</td><td class="r">${peso(m.bal)}</td><td><span class="pill ${m.status}">${m.status}</span></td><td class="r"><button class="btn" data-receipt="${esc(i.id)}">Receipt</button>${rowBtns('invoices', i.id, i.number)}</td></tr>`; }).join('')
+      <td class="r">${peso(m.tot)}</td><td class="r">${peso(m.paid)}</td><td class="r">${peso(m.bal)}</td><td><span class="pill ${lateInvoice(i) ? 'Unpaid' : m.status}">${lateInvoice(i) ? 'Overdue' : m.status}</span></td><td class="r"><button class="btn" data-receipt="${esc(i.id)}">Receipt</button>${rowBtns('invoices', i.id, i.number)}</td></tr>`; }).join('')
       || emptyRow(10, all.length ? 'Nothing matches' : 'No invoices yet', all.length ? 'Try another search.' : 'Create your first invoice with New invoice.'));
   }
 };
+
+/* ---------- clients ---------- */
+const clientKey = n => String(n || '').trim().toLowerCase();
+const clientDocId = key => 'c-' + encodeURIComponent(key);
+function clientList() {
+  const all = new Map(), get = n => { const k = clientKey(n); if (!k) return null; if (!all.has(k)) all.set(k, {key:k, name:String(n).trim(), jobs:[], cancelled:[], invoices:[], info:{}}); return all.get(k); };
+  rows('records').forEach(r => get(r.client)?.jobs.push(r));
+  S.cancelled.forEach(r => get(r.client)?.cancelled.push(r));
+  rows('invoices').forEach(i => get(i.client)?.invoices.push(i));
+  S.clients.forEach(c => { const x = get(c.name); if (x) x.info = c; });
+  return [...all.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+const clientSums = c => { const ms = c.invoices.map(money); return {value: total(c.jobs).rev, paid: r2(ms.reduce((a, m) => a + m.paid, 0)), bal: r2(ms.reduce((a, m) => a + m.bal, 0))}; };
+function receiptMail(c, i) {
+  const m = money(i), from = i.business || company().name;
+  const body = `Hello ${c.name},\n\nHere are your receipt details from ${from}.\n\nInvoice: ${i.number}\nDate: ${fdate(i.date)}\nTotal: ${peso(m.tot)}\nPaid: ${peso(m.paid)}\nBalance due: ${peso(m.bal)}\n\nThank you!\n${from}`;
+  return `mailto:${encodeURIComponent(c.info.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(`Receipt ${i.number} from ${from}`)}&body=${encodeURIComponent(body)}`;
+}
+views.clients = {
+  nav:['Clients','users'],
+  mount: () => head('People you work for', 'Clients', 'Each client’s jobs, payments and contact details. Paid and balance due come from invoices.')
+    + `<div class="toolbar">${searchBox('clq', 'Search client', F.cli.q)}<span class="muted end" id="clc"></span></div><div class="table"><table>${th(['Client','Contact','>Jobs','>Job value','>Paid','>Balance due','>Actions'])}<tbody id="clb"></tbody></table></div>`,
+  update() {
+    const all = clientList(), list = all.filter(c => matches(F.cli.q, c.name, c.info.email, c.info.phone));
+    $('#clc').textContent = plural(list.length, 'client');
+    paint('#clb', list.map(c => { const x = clientSums(c); return `<tr><td><b style="font-weight:500">${esc(c.name)}</b></td><td class="muted">${[c.info.email, c.info.phone].filter(Boolean).map(esc).join('<br>') || '—'}</td><td class="r">${c.jobs.length}</td><td class="r">${peso(x.value)}</td><td class="r">${peso(x.paid)}</td><td class="r">${peso(x.bal)}</td><td class="r"><button class="btn" data-act="client" data-id="${esc(c.key)}">View</button></td></tr>`; }).join('')
+      || emptyRow(7, all.length ? 'Nothing matches' : 'No clients yet', all.length ? 'Try another search.' : 'Clients appear here once you add a task or invoice.'));
+  }
+};
+function showClient(key) {
+  const c = clientList().find(x => x.key === key); if (!c) return;
+  const table = (heads, body) => `<div style="overflow-x:auto"><table>${th(heads)}<tbody>${body}</tbody></table></div>`;
+  const jobs = [...c.jobs, ...c.cancelled].map(r => `<tr><td>${fdate(r.date)}</td><td>${esc(r.business)}</td><td>${esc(r.cancelled ? 'Cancelled' : r.progress || 'Pending')}</td><td class="r">${peso(num(r.revenue))}</td></tr>`).join('');
+  const bills = c.invoices.map(i => `<tr><td>${esc(i.number)}</td><td class="r">${peso(money(i).tot)}</td><td class="r">${peso(money(i).bal)}</td><td class="r"><button type="button" class="btn" data-receipt="${esc(i.id)}">Receipt</button>${c.info.email ? ` <a class="btn" href="${esc(receiptMail(c, i))}">Email</a>` : ''}</td></tr>`).join('');
+  modal.className = '';
+  modal.innerHTML = `${dhead(esc(c.name), esc([c.info.email, c.info.phone].filter(Boolean).join(' · ') || 'No contact details saved yet.'))}
+    ${c.info.notes ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(c.info.notes)}</p>` : ''}
+    <h3 style="margin:16px 0 8px">Jobs</h3>${jobs ? table(['Date','Business','Status','>Amount'], jobs) : '<p class="muted">No jobs.</p>'}
+    <h3 style="margin:16px 0 8px">Invoices</h3>${bills ? table(['Invoice','>Total','>Balance','>Send'], bills) : '<p class="muted">No invoices.</p>'}
+    <div class="actions">${isAdmin() ? `<button type="button" class="btn" data-act="client-edit" data-id="${esc(c.key)}">Edit contact</button>` : ''}<button type="button" class="btn primary" data-act="close">Close</button></div>`;
+  modal.showModal();
+}
+function editClient(key) {
+  const c = isAdmin() && clientList().find(x => x.key === key); if (!c) return;
+  openForm('Client contact', esc(c.name), [
+    {n:'email', label:'Email', type:'email', v:c.info.email, full:true},
+    {n:'phone', label:'Phone', v:c.info.phone, full:true},
+    {n:'notes', label:'Notes', type:'area', v:c.info.notes, full:true}
+  ], v => {
+    const id = c.info.id || clientDocId(c.key), data = {name: c.name, ...v};
+    if (db) queue('clients/' + id, () => db.collection('clients').doc(id).set(data).then(() => toast('Contact saved.')));
+  });
+}
 
 /* ---------- supervisors & businesses ---------- */
 views.supervisors = {
@@ -818,7 +879,7 @@ views.supervisors = {
       return `<tr><td><div style="display:flex;align-items:center;gap:14px">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b style="font:700 18px var(--display);white-space:nowrap">${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
       || emptyRow(9, 'No supervisors yet', 'Add your first supervisor to start assigning clients and tracking referrals.'));
     paint('#vp', all.filter(r => calc(r).ref > 0).map(r => `<tr><td>${esc(r.supervisor)}</td><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.date)}</td><td class="r">${peso(calc(r).ref)}</td>
-      <td><select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select></td></tr>`).join('')
+      <td>${isAdmin() ? `<select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select>` : `<span class="pill ${esc(r.referralStatus || 'Pending')}">${esc(r.referralStatus || 'Pending')}</span>`}</td></tr>`).join('')
       || emptyRow(6, 'No referral payments yet', 'Add revenue and a referral rate to a record to create one.'));
   }
 };
@@ -1077,7 +1138,7 @@ function paintCounts() {
   }
 }
 function csv(col) {
-  const list = rows(col), keys = [...new Set(list.flatMap(x => Object.keys(x)))];
+  const list = col === 'records' ? [...rows(col), ...S.cancelled] : rows(col), keys = [...new Set(list.flatMap(x => Object.keys(x)))];
   const cell = v => { let t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
   return '\ufeff' + [keys, ...list.map(x => keys.map(k => x[k]))].map(r => r.map(cell).join(',')).join('\r\n');
 }
@@ -1085,6 +1146,16 @@ async function backup(col) {
   if (!isAdmin()) return;
   if (!rows(col).length) return toast('Nothing to back up yet.');
   const filename = `de-lafren-${col}-${today()}.csv`, blob = new Blob([csv(col)], {type: 'text/csv'});
+  try {
+    if (dl) await dl.save({filename, data: blob});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    toast('Backup saved.');
+  } catch { toast("The backup wasn't saved."); }
+}
+async function backupAll() {
+  if (!isAdmin()) return;
+  if (!ready()) return toast('Still loading. Try again in a moment.');
+  const filename = `de-lafren-everything-${today()}.json`, blob = new Blob([JSON.stringify({exported: new Date().toISOString(), ...S}, null, 1)], {type: 'application/json'});
   try {
     if (dl) await dl.save({filename, data: blob});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -1328,6 +1399,10 @@ const forms = {
       if (!r) return create('records', {...v, ...ratesFor(v.business), referralStatus:'Pending'});
       patch('records', r.id, {...v, ...(v.business !== r.business ? ratesFor(v.business) : {})});
     });
+    if (r && isAdmin()) {
+      $('.actions [data-act=close]', modal).textContent = 'Close';
+      $('.actions', modal).insertAdjacentHTML('afterbegin', `<button type="button" class="btn" data-act="cancel-task" data-id="${esc(r.id)}" style="margin-right:auto">Cancel task</button>`);
+    }
   },
   businesses(b) {
     if (!isAdmin()) return;
@@ -1341,7 +1416,7 @@ const forms = {
       const clash = bizByName(v.name); if (clash && clash.id !== b?.id) return toast('A business with that name already exists.');
       if (!b) return create('businesses', v);
       patch('businesses', b.id, v);
-      if (v.name !== b.name) S.records.filter(r => r.business === b.name).forEach(r => patch('records', r.id, {business: v.name}));
+      if (v.name !== b.name) [...S.records, ...S.cancelled].filter(r => r.business === b.name).forEach(r => patch('records', r.id, {business: v.name}));
       if (v.name !== b.name) S.invoices.filter(i => i.business === b.name).forEach(i => patch('invoices', i.id, {business: v.name}));
     });
   },
@@ -1356,7 +1431,7 @@ const forms = {
     ], v => {
       if (!s) return create('supervisors', v);
       patch('supervisors', s.id, v);
-      if (v.name !== s.name) S.records.filter(r => r.supervisor === s.name).forEach(r => patch('records', r.id, {supervisor: v.name}));
+      if (v.name !== s.name) [...S.records, ...S.cancelled].filter(r => r.supervisor === s.name).forEach(r => patch('records', r.id, {supervisor: v.name}));
     });
   },
   invoices(inv) {
@@ -1401,6 +1476,24 @@ const forms = {
 };
 
 forms.accounts = memberForm;
+
+function cancelTask(id) {
+  const r = isAdmin() && find('records', id); if (!r) return;
+  modal.className = 'small';
+  modal.innerHTML = `<form>${dhead('Cancel this task?', `<b>${esc(r.client)}</b> will leave the task lists and all money totals. You can restore it later.`)}
+    <label class="lbl" for="cr">Reason</label><select class="field" id="cr" style="width:100%;margin-bottom:14px">${options(['Client cancelled','Error in the task','Other'])}</select>
+    <label class="lbl" for="cn">Note (optional)</label><textarea class="field" id="cn" rows="3" style="width:100%"></textarea>
+    <div class="actions"><button type="button" class="btn" data-act="close">Keep task</button><button class="btn danger">Cancel task</button></div></form>`;
+  $('form', modal).onsubmit = e => {
+    e.preventDefault(); const note = $('#cn', modal).value.trim();
+    patch('records', id, {cancelled: today(), cancelReason: $('#cr', modal).value + (note ? ': ' + note : '')}); modal.close(); toast('Task cancelled.');
+  };
+  modal.showModal();
+}
+function restoreTask(id) {
+  if (!isAdmin()) return;
+  patch('records', id, {cancelled: '', cancelReason: ''}); toast('Task restored.');
+}
 
 function confirmDelete(col, id) {
   const x = find(col, id); if (!x || !canManage(col)) return;
@@ -1553,7 +1646,7 @@ let shownRole = null;
 const PERSONAL = ['mydash','available','mysheet'];
 const SCREENS = {
   workforce: PERSONAL,
-  supervisor: ['home','requests','tasks','money','sheet','invoices','supervisors','businesses','review'],
+  supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
   head: ['workload','review'],
   hr: ['people','requests']
 };
@@ -1572,12 +1665,17 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','team','suggestions','profile'];
+const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','team','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act, id, col, v} = b.dataset;
   if (act === 'close') modal.close();
+  else if (act === 'cancel-task') cancelTask(id);
+  else if (act === 'restore-task') restoreTask(id);
+  else if (act === 'client') showClient(id);
+  else if (act === 'client-edit') editClient(id);
+  else if (act === 'backup-all') backupAll();
   else if (act === 'edit-brand') editBrand();
   else if (act === 'status') { F.task.st = v; refresh(); }
   else if (act === 'tmode') { F.task.mode = v; refresh(); }
@@ -1642,7 +1740,7 @@ document.addEventListener('click', e => {
   else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
 });
 $('#view').addEventListener('input', e => {
-  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv};
+  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli};
   if (map[e.target.id]) { map[e.target.id].q = e.target.value; refresh(); }
 });
 $('#view').addEventListener('change', e => {
@@ -1656,7 +1754,7 @@ $('#view').addEventListener('change', e => {
   else if (t.id === 'ryear') F.rep.year = +t.value;
   else if (t.id === 'wteam') F.work.team = t.value;
   else if (t.dataset.progress) return patch('records', t.dataset.progress, {progress: t.value});
-  else if (t.dataset.referral) return patch('records', t.dataset.referral, {referralStatus: t.value});
+  else if (t.dataset.referral && isAdmin()) return patch('records', t.dataset.referral, {referralStatus: t.value});
   else return;
   refresh();
 });
@@ -1692,6 +1790,7 @@ async function loadAll() {
   }
   $('#notice').hidden = true;
   Object.keys(S).forEach(col => { S[col] = all.filter(d => d.col === col).map(d => ({...d.data, id: d.id})); loaded.add(col); });
+  S.cancelled = S.records.filter(r => r.cancelled); S.records = S.records.filter(r => !r.cancelled);
   seedBiz(); refresh();
 }
 const reload = () => { clearTimeout(soon); soon = setTimeout(loadAll, 250); };
