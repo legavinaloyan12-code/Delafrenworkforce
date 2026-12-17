@@ -278,6 +278,7 @@ body.locked #login{display:flex}
 .lbtn:hover{background:var(--blue)}
 .lfoot{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
 body.notceo #brandedit,body.worker footer .sa{display:none}
+.supcell{display:flex;align-items:center;gap:14px;min-width:260px}.supcell b{font:700 18px var(--display);white-space:nowrap}#vb td{vertical-align:middle}#vb td:first-child{min-width:300px;padding-right:32px}#vb td:nth-child(2){min-width:190px;padding-left:24px}
 .wgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));align-items:start}
 .wcard{display:flex;flex-direction:column;gap:10px}
 .wcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.wcard dt{color:var(--muted)}.wcard dd{margin:0;text-align:right}
@@ -876,7 +877,7 @@ views.supervisors = {
     paint('#vs', stat('Supervisors', sups.length, `${sups.filter(s => s.status !== 'Inactive').length} active`, 'user') + stat('Revenue managed', peso(t.rev), 'Across assigned clients')
       + stat('Referral owed', peso(t.pending), 'Pending payouts') + stat('Referral paid', peso(t.paid), 'Settled to date'));
     paint('#vb', sups.map(s => { const mine = all.filter(r => r.supervisor === s.name), x = total(mine); const ids = String(s.businessIds || '').split(','), names = [...new Set([...rows('businesses').filter(b => ids.includes(b.id)).map(b => b.name), ...mine.map(r => r.business).filter(Boolean)])];
-      return `<tr><td><div style="display:flex;align-items:center;gap:14px">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b style="font:700 18px var(--display);white-space:nowrap">${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
+      return `<tr><td><div class="supcell">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b>${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
       || emptyRow(9, 'No supervisors yet', 'Add your first supervisor to start assigning clients and tracking referrals.'));
     paint('#vp', all.filter(r => calc(r).ref > 0).map(r => `<tr><td>${esc(r.supervisor)}</td><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.date)}</td><td class="r">${peso(calc(r).ref)}</td>
       <td>${isAdmin() ? `<select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select>` : `<span class="pill ${esc(r.referralStatus || 'Pending')}">${esc(r.referralStatus || 'Pending')}</span>`}</td></tr>`).join('')
@@ -947,13 +948,39 @@ function addAccount(d) {
   if (db) return queue('accounts/' + id, () => db.collection('accounts').doc(id).set(data));
   S.accounts.push({...data, id}); saveLocalAccounts(); refresh();
 }
+function saveProfileFor(key, data) {
+  const {id, ...cur} = S.profile.find(x => x.id === key) || {}, merged = {...cur, ...data};
+  if (db) return queue('profile/' + key, () => db.collection('profile').doc(key).set(merged));
+  S.profile = [...S.profile.filter(x => x.id !== key), {...merged, id: key}];
+  try { localStorage.setItem(profStore(key), JSON.stringify(merged)); } catch { toast("This browser couldn't store that profile."); }
+  refresh();
+}
+function squarePhoto(file, done) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const c = document.createElement('canvas'), side = Math.min(img.width, img.height); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+    URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', .85));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("That file couldn't be read as a picture. Try a JPG or PNG."); };
+  img.src = url;
+}
 function memberForm(a) {
   if (!isAdmin()) return;
+  const mpKey = a ? 'u-' + acctKey(a.email) : '', mprof = a ? S.profile.find(x => x.id === mpKey) || {} : {};
+  let mphoto = mprof.photo || '';
   modal.className = '';
-  modal.innerHTML = `<form novalidate>${dhead(a ? 'Edit member' : 'New member', a ? 'Change their name, roles, team or skills.' : 'Then add the same email in Supabase (Authentication, Users) so they can sign in.')}
+  modal.innerHTML = `<form novalidate>${dhead(a ? 'Edit member profile' : 'New member', a ? 'Change their photo, contact details, roles, team or skills.' : 'Then add the same email in Supabase (Authentication, Users) so they can sign in.')}
     <div class="lerr" id="merr" role="alert" hidden></div>
-    <div class="grid2">${control({n:'name', label:'Name', v:a?.name, req:true})}${a ? `<div><span class="lbl">Email</span><div class="field" style="background:var(--soft);overflow-wrap:anywhere">${esc(a.email)}</div></div>` : control({n:'email', label:'Email', type:'email', req:true, ph:'name@example.com'})}<div class="full"><span class="lbl">Roles (tick all that apply)</span><div class="row">${ROLES.map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="roles" value="${k}" ${(a ? rolesOf(a) : ['supervisor']).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>${control({n:'team', label:'Team (workforce)', opts:CHOICES.team, v:a?.team || ''})}<div class="full"><span class="lbl">Skills (workforce)</span><div class="row">${SKILLS.map(k => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="skill" value="${k}" ${(a?.skills || []).includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</div></div></div>${actions('Save')}</form>`;
+    <div class="grid2">${control({n:'name', label:'Name', v:a?.name, req:true})}${a ? `<div><span class="lbl">Email</span><div class="field" style="background:var(--soft);overflow-wrap:anywhere">${esc(a.email)}</div></div>` : control({n:'email', label:'Email', type:'email', req:true, ph:'name@example.com'})}${a ? `<div class="full"><span class="lbl">Photo</span><div class="row" style="align-items:center;gap:16px"><span id="mp"></span><label class="btn">Choose photo<input type="file" id="mpfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="mprm">Remove photo</button></div></div>${control({n:'phone', label:'Phone', type:'tel', v:mprof.phone})}${control({n:'address', label:'Address', v:mprof.address})}${control({n:'about', label:'About', type:'area', full:true, v:mprof.about})}` : ''}<div class="full"><span class="lbl">Roles (tick all that apply)</span><div class="row">${ROLES.map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="roles" value="${k}" ${(a ? rolesOf(a) : ['supervisor']).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>${control({n:'team', label:'Team (workforce)', opts:CHOICES.team, v:a?.team || ''})}<div class="full"><span class="lbl">Skills (workforce)</span><div class="row">${SKILLS.map(k => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="skill" value="${k}" ${(a?.skills || []).includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</div></div></div>${actions('Save')}</form>`;
   const f = $('form', modal), err = m => { const e = $('#merr', modal); e.textContent = m; e.hidden = !m; };
+  const showMp = () => { const box = $('#mp', modal); if (box) box.innerHTML = avatar({name: $('#f-name', modal)?.value || a?.name, photo: mphoto}, 72); };
+  if (a) {
+    showMp();
+    $('#mpfile', modal).onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) squarePhoto(file, d => { mphoto = d; showMp(); }); };
+    $('#mprm', modal).onclick = () => { mphoto = ''; showMp(); };
+  }
   f.onsubmit = e => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(f)), name = String(v.name || '').trim();
@@ -961,7 +988,9 @@ function memberForm(a) {
     const roles = new FormData(f).getAll('roles');
     if (!roles.length) return err('Tick at least one role.');
     if (a) {
-            patch('accounts', a.id, {name, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')}); modal.close(); toast('Member updated.'); return;
+            patch('accounts', a.id, {name, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')});
+      saveProfileFor(mpKey, {name, phone: String(v.phone || '').trim(), address: String(v.address || '').trim(), about: String(v.about || '').trim(), photo: mphoto});
+      modal.close(); toast('Member profile updated.'); return;
     }
     const email = String(v.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Enter a valid email address.');
@@ -980,7 +1009,7 @@ views.members = {
     const pf = id => S.profile.find(x => x.id === id) || {};
     const list = [{id:'', email:ADMIN_EMAIL, name:'Dela Fren', role:'admin', pid:'main'}, ...rows('accounts').map(a => ({...a, pid:'u-' + acctKey(a.email)}))];
     paint('#mb', list.map(a => { const p = pf(a.pid), nm = p.name || a.name, adm = a.role === 'admin';
-      return `<tr><td><div style="display:flex;align-items:center;gap:12px">${avatar({name: nm, photo: p.photo}, 40)}<b style="font-weight:500">${esc(nm)}</b></div></td><td class="muted" style="overflow-wrap:anywhere">${esc(a.email)}</td><td><div class="row" style="flex-wrap:nowrap">${(adm ? ['Admin'] : roleNames(a)).map(n => `<span class="pill ${adm ? 'Admin' : 'Active'}">${n}</span>`).join('')}</div></td><td class="muted">${a.createdAt ? fdate(new Date(a.createdAt).toISOString().slice(0, 10)) : '—'}</td><td class="r">${adm ? '<span class="muted">Owner</span>' : rowBtns('accounts', a.id, nm)}</td></tr>`; }).join(''));
+      return `<tr><td><div style="display:flex;align-items:center;gap:12px">${avatar({name: nm, photo: p.photo}, 40)}<b style="font-weight:500">${esc(nm)}</b></div></td><td class="muted" style="overflow-wrap:anywhere">${esc(a.email)}</td><td><div class="row" style="flex-wrap:nowrap">${(adm ? ['Admin'] : roleNames(a)).map(n => `<span class="pill ${adm ? 'Admin' : 'Active'}">${n}</span>`).join('')}</div></td><td class="muted">${a.createdAt ? fdate(new Date(a.createdAt).toISOString().slice(0, 10)) : '—'}</td><td class="r">${adm ? `<a class="icon" href="#profile" aria-label="Edit your profile" title="Edit your profile">${icon('edit')}</a>` : rowBtns('accounts', a.id, nm)}</td></tr>`; }).join(''));
   }
 };
 
@@ -1253,7 +1282,7 @@ views.people = {
 
 views.org = {
   nav:['Organization','users'],
-  mount: () => head('De Lafren', 'Organizational structure', 'Everyone in the company, with all the positions they hold.') + '<div id="org"></div>',
+  mount: () => head('De Lafren', 'Organization &amp; teams', 'Everyone in the company, the positions they hold, and who belongs to each team.') + '<div id="org"></div><div class="sectionhead" style="margin-top:44px"><div><h2>Teams</h2><p class="muted">Supervisors and who belongs to each team.</p></div></div><div class="wgrid" id="tm"></div>',
   update() {
     const acc = rows('accounts'), prof = id => S.profile.find(x => x.id === id) || {};
     const card = (name, photo, lines) => `<article class="onode">${avatar({name, photo}, 46)}<b>${esc(name)}</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</article>`;
@@ -1264,6 +1293,7 @@ views.org = {
     const boss = prof('main');
     const tiers = ['Supervisors','HR Generalist','Workforce Head','Workforce'].map((title, i) => { const g = people.filter(x => x.rank === i); return `<div class="ostem"></div><section class="otier"><h3>${title}</h3><div class="ogrid">${g.map(x => card(x.name, x.photo, x.lines)).join('') || '<p class="muted">Vacant</p>'}</div></section>`; }).join('');
     paint('#org', `<div class="org"><div class="otop">${card(boss.name || 'Dela Fren', boss.photo, ['CEO'])}</div>${tiers}</div>`);
+    paintTeams();
   }
 };
 
@@ -1274,10 +1304,8 @@ function noteForm(title, desc, field, label, save) {
   modal.showModal();
 }
 
-views.team = {
-  nav:['Team','users'],
-  mount: () => head('People', 'Team', 'Supervisors and who belongs to each team.') + '<div class="wgrid" id="tm"></div>',
-  update() {
+function paintTeams() {
+  {
     const person = (n, photo, sub) => `<div class="person">${avatar({name: n, photo}, 40)}<div><b>${esc(n)}</b><span class="muted">${esc(sub)}</span></div></div>`;
     const prof = a => S.profile.find(x => x.id === 'u-' + acctKey(a.email)) || {};
     const box = (title, people) => `<section class="card"><h3>${esc(title)}</h3>${people.join('') || '<p class="muted">No one yet.</p>'}</section>`;
@@ -1286,7 +1314,7 @@ views.team = {
     paint('#tm', box('Supervisors', [...sups].map(([n, ph]) => person(n, ph, 'Supervisor')))
       + [...TEAMS, ...(other.length ? ['No team yet'] : [])].map(t => box(t, (TEAMS.includes(t) ? w.filter(a => a.team === t) : other).map(a => person(prof(a).name || a.name, prof(a).photo, 'Workforce')))).join(''));
   }
-};
+}
 
 views.suggestions = {
   nav:['Website Ideas','edit'],
@@ -1650,7 +1678,7 @@ const SCREENS = {
   head: ['workload','review'],
   hr: ['people','requests']
 };
-const SHARED = ['org','team','suggestions','profile'];
+const SHARED = ['org','suggestions','profile'];
 const role = () => !curEmail ? 'out' : isAdmin() ? 'admin' : myAcct() ? [...rolesOf(myAcct())].sort().join('+') : 'wait';
 const allowed = (k, r) => r === 'wait' ? false : r === 'admin' || r === 'out' ? !PERSONAL.includes(k) && k !== 'people' : SHARED.includes(k) || r.split('+').some(x => SCREENS[x]?.includes(k));
 const landing = r => r === 'admin' || r === 'out' ? 'home' : ['supervisor','workforce','head','hr'].filter(x => r.split('+').includes(x)).map(x => x === 'supervisor' ? 'home' : SCREENS[x][0])[0] || 'org';
@@ -1665,7 +1693,7 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','team','suggestions','profile'];
+const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
