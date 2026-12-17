@@ -1,0 +1,1748 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#modal.receipt{width:min(680px,calc(100vw - 24px));max-width:none;padding:0}
+#modal.receipt .actions{margin:0;padding:14px 20px}
+.inv{background:#fff;color:#141a24;padding:16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv-body{border:2px solid #000;padding:36px clamp(14px,5vw,40px) 80px;overflow-wrap:anywhere}
+.inv-title{font:700 36px/1.2 Inter,system-ui,sans-serif;margin:0 0 6px}
+.inv-from{font-size:12.5px}
+.inv-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:44px;padding-bottom:22px;border-bottom:2px solid #444}
+.inv-ids{text-align:right;margin-left:auto}
+.inv-label{font-size:12px;font-weight:700;color:#555}
+.inv .inv-table{width:100%;min-width:0;border-collapse:collapse;margin:22px 0}
+.inv .inv-table th,.inv .inv-table td{padding:11px 8px;text-align:right;letter-spacing:0;font-size:13px;color:inherit;white-space:normal;vertical-align:top;border:0;border-bottom:1px solid #ddd}
+.inv .inv-table th{background:#f3f4f6;font-weight:700;border-bottom:2px solid #000}
+.inv .inv-table th:first-child,.inv .inv-table td:first-child{text-align:left}
+.inv-sums{width:min(100%,260px);margin:0 0 36px auto}
+.inv-sums div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.inv-sums .inv-total{font-weight:700;font-size:16px;border-top:2px solid #000;border-bottom:3px solid #000;padding:8px 0;margin-top:8px}
+.inv-sums .inv-bal{font-weight:700}
+@media print{body:has(#modal.receipt[open])>:not(#modal){display:none!important}#modal.receipt{position:static;max-height:none;max-width:100%;width:100%;border:0;box-shadow:none;overflow:visible}#modal.receipt .actions{display:none}}
+</style></head><body>
+<title>De Lafren operations console</title>
+<meta name="claude:search" content="Operations console for De Lafren Corporation. Track client tasks, revenue, expenses, company reserve, supervisor referrals, invoices and businesses, with a kanban task board, a deadline calendar and downloadable weekly, monthly and yearly PDF money reports. White dashboard with navy and blue accents and a top navigation bar.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky top nav, full-width page head, stat cards, then tables. Single light look, matching the original console. */
+:root{color-scheme:light;--bg:#fff;--ink:#10201f;--muted:#587270;--line:#e1ebe9;--blue:#1f8f84;--tint:#e1f3f0;--soft:#f3f8f7;--bar2:#c9dfdc;--green:#23804f;--greenbg:#eefaf3;--amber:#a85a14;--amberbg:#fdf8e6;--red:#b4233c;--redbg:#fdf0f2;--display:Outfit,Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Outfit,Inter,system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:100%;max-width:1520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px),min(2.4vw,32px));padding-right:max(16px,env(safe-area-inset-right,0px),min(2.4vw,32px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;min-height:64px;padding-block:10px}
+.brand{display:flex;gap:11px;align-items:center;color:var(--ink);line-height:1.2;margin-right:8px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}
+.logo.has{background:none}.logo img{width:40px;height:40px;object-fit:contain;border-radius:11px}
+#brandedit{color:var(--muted);margin-left:-8px;margin-right:4px}
+.brand b{display:block;font:700 15px var(--display)}
+.brand small{display:block;font-size:10px;letter-spacing:.2em;color:var(--muted)}
+nav{display:flex;gap:2px;flex:1 1 0;min-width:0;overflow-x:auto}
+nav a{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:8px 10px;border-radius:4px;color:var(--muted);font-weight:500}
+nav a[aria-current]{background:var(--tint);color:var(--blue)}
+.fy{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.user{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:3px 13px 3px 3px;font-weight:500;white-space:nowrap}
+.av{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600}
+@media(max-width:1399px){nav{order:9;flex-basis:100%}.fy{margin-left:auto}}
+@media(max-width:520px){.bar{column-gap:8px}.fy{letter-spacing:.04em;padding-inline:8px}.brand{margin-right:0}}
+main{flex:1;padding-block:36px 40px}
+footer{border-top:1px solid var(--line);color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding-block:24px}
+footer a{color:var(--muted)}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);margin:0 0 6px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:31px;line-height:1.15;margin:0 0 8px}
+h2{font-size:19px;margin:0}
+h3{font-size:17px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.head{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:24px}
+.head p.muted{max-width:660px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:3px;background:var(--bg);font-weight:500;color:var(--ink)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.field{min-height:38px;border:1px solid var(--line);border-radius:3px;background:var(--bg);padding:6px 11px;min-width:0;max-width:100%}
+.search{display:flex;align-items:center;gap:8px;flex:0 1 320px;color:var(--muted)}
+.search input{border:0;outline:0;background:none;flex:1;min-width:0;color:var(--ink)}
+.search:focus-within{border-color:var(--blue)}
+.seg{display:flex;gap:2px;background:var(--soft);padding:4px;border-radius:4px;overflow-x:auto;max-width:100%}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:3px;color:var(--muted);font-weight:600;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #1620331a}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+.toolbar .end{margin-left:auto}
+.stats{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:24px}
+.stats.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 3px #1620330a;min-width:0;background:var(--bg)}
+.stat{display:flex;flex-direction:column;gap:8px}
+.stat .top{display:flex;justify-content:space-between;gap:8px;min-height:36px}
+.stat .lab{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.chip{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--blue);flex:none}
+.chip.green{background:var(--greenbg);color:var(--green)}
+.chip.red{background:var(--redbg);color:var(--red)}
+.chip.grey{background:var(--soft);color:var(--muted)}
+.stat .val{font:700 27px/1.2 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat .sub{color:var(--muted)}
+.table{border:1px solid var(--line);border-radius:16px;overflow-x:auto;background:var(--bg)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{background:var(--soft);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;text-align:left;padding:14px 16px;white-space:nowrap}
+td{padding:14px 16px;border-top:1px solid var(--line);white-space:nowrap}
+td.wide{white-space:normal;min-width:140px}
+.r{text-align:right}
+tfoot td{background:var(--soft);font-weight:700}
+.pos{color:var(--green)}
+.blue{color:var(--blue)}
+.empty{text-align:center;padding:52px 16px;color:var(--muted);white-space:normal}
+.empty b{display:block;color:var(--ink);font:700 15px var(--display);margin-bottom:4px}
+.icon{border:0;background:none;padding:7px;border-radius:6px;display:inline-grid;place-items:center}
+.icon:hover{background:var(--soft)}
+.pill{border:1px solid transparent;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.Pending,.Partial{background:var(--amberbg);color:var(--amber);border-color:#f3e3ac}
+.Unpaid{background:var(--redbg);color:var(--red);border-color:#f3c9d0}
+.Paid,.Completed,.Active{background:var(--greenbg);color:var(--green);border-color:#c5e8d4}
+.InProgress{background:var(--tint);color:var(--blue);border-color:#cbd9f7}
+.Inactive{background:var(--soft);color:var(--muted);border-color:var(--line)}
+.cell{border:1px solid transparent;background:none;padding:3px 6px;margin:-4px -6px;border-radius:4px;min-width:48px;text-align:inherit}
+.cell:hover{border-color:var(--line);background:var(--bg)}
+.sheet th,.sheet td{padding-inline:14px}
+.sheet td .field{min-height:30px;padding:2px 6px;width:140px}
+.hero{margin:-36px calc(50% - 50vw) 40px;padding:44px calc(50vw - 50%) 8px;background:linear-gradient(180deg,var(--tint),var(--bg))}
+.hero h1{font-size:clamp(32px,4.2vw,50px);line-height:1.04;text-transform:uppercase;max-width:820px;margin:10px 0 18px}
+.hero p.lead{font-size:16px;color:var(--muted);max-width:660px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:44px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px;color:var(--ink)}
+.tile:hover{border-color:var(--blue)}
+.tile .chip{width:44px;height:44px;margin-bottom:12px}
+.tile .go{display:flex;gap:6px;align-items:center;color:var(--blue);font-weight:600;margin-top:12px}
+.sectionhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:14px}
+.sectionhead a{display:flex;gap:6px;align-items:center;font-weight:600}
+.period{font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:14px 0}
+.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;margin-bottom:24px}
+.legend{display:flex;gap:16px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px}
+.chartbox{position:relative;margin-top:20px}
+.chartbox svg{display:block;width:100%;overflow:visible}
+.chartbox text{font-size:11px;fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 11px;font-size:12px;white-space:nowrap;z-index:2}
+.sum{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+.sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.note{background:var(--soft);border-radius:12px;padding:14px;margin-top:14px;color:var(--muted)}
+.monthrow{cursor:pointer}
+.monthrow:hover,.monthrow[aria-selected=true]{background:var(--tint)}
+.monthrow button{border:0;background:none;padding:0;font-weight:500}
+.panelhead{padding:20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+dialog{width:min(740px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:4px;padding:24px;color:var(--ink);background:var(--bg);box-shadow:0 20px 60px #16203333}
+dialog.small{width:min(440px,calc(100vw - 24px))}
+dialog::backdrop{background:#16203352}
+.dhead{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin-top:16px}
+.grid2 .full{grid-column:1/-1}
+.lbl{display:block;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.grid2 .field{width:100%}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px 90px 34px;gap:10px;align-items:center;margin-bottom:8px}
+.item .field{width:100%}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--soft);border-radius:12px;padding:18px;margin-top:16px}
+.totals b{display:block;font-variant-numeric:tabular-nums}
+.actions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+#notice{background:var(--amberbg);color:var(--amber);text-align:center;padding:8px 16px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:20;max-width:calc(100vw - 32px)}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.kcol{border-radius:24px;padding:14px;min-height:200px;display:flex;flex-direction:column;gap:12px;border:2px solid transparent;transition:border-color .12s}
+.kcol[data-col=Documents]{background:#fce6f4;--dot:#e8663d}.kcol[data-col="Arts & Design"]{background:#fbe8d6;--dot:#e08a1e}.kcol[data-col=Technical]{background:#e3defb;--dot:#7c5ce0}.kcol[data-col=""]{background:#eceff4;--dot:#8a94a6}
+.ksum{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 6px;font-size:12.5px;color:var(--muted)}.ksum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.kmoney{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kmoney div{background:var(--soft);border-radius:10px;padding:7px 10px;min-width:0}.kmoney span{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kmoney b{font-variant-numeric:tabular-nums;font-size:13.5px;overflow-wrap:anywhere}
+.kcol.over{border-color:var(--blue)}
+.khead{display:flex;align-items:center;gap:8px;padding:4px 6px;font:600 15px var(--display)}
+.khead i{width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.khead .n{margin-left:auto;font:600 12px Inter,system-ui,sans-serif;color:var(--muted);background:#ffffffb0;border-radius:99px;padding:1px 10px}
+.kcard{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px #1620331a;cursor:grab}
+.kcard.dragging{opacity:.4}
+.ktop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prio{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;flex:none}
+.prio.Low{background:#e3f5f2;color:#0e7a6f}.prio.Medium{background:#fbf5d6;color:#7d6a0a}.prio.High{background:#fde5e0;color:#b4231c}
+.kbiz{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ktitle{font:600 15.5px/1.3 var(--display)}
+.knote{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kdue{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.kdue svg{width:15px;height:15px}
+.kdue.soon{color:var(--amber)}.kdue.late{color:var(--red);font-weight:600}
+.ktags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ktag{font-size:11.5px;background:var(--soft);border-radius:99px;padding:2px 9px;color:var(--muted)}
+.kfoot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.kfoot .av{width:26px;height:26px;font-size:10px;flex:none}
+.kfoot .who{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.kact{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kempty{border:2px dashed #ffffffc0;border-radius:16px;padding:22px;text-align:center;color:var(--muted)}
+.kcol{padding:10px;gap:8px;border-radius:18px}
+.khead{font-size:14px;padding:2px 4px}.ksum{font-size:12px;padding:0 4px}
+.kcard{padding:10px 12px;gap:5px;border-radius:12px}
+.kcard .ktitle{font-size:14px}.kcard .prio{font-size:11px;padding:1px 7px}
+.kcard .knote{font-size:12px;-webkit-line-clamp:1}
+.kline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:12px;color:var(--muted)}
+.kline .kdue{font-size:12px}.kline .kdue svg{width:13px;height:13px}
+.kmoney2 b{color:var(--ink);font-variant-numeric:tabular-nums}
+.kcard .pill{font-size:11.5px;padding:1px 8px}
+.kcard select.pill{padding:1px 4px 1px 8px}
+.kfoot{padding-top:6px;gap:6px;flex-wrap:wrap}
+.kfoot .av{width:22px;height:22px;font-size:9px}.kfoot .who{font-size:12px;min-width:60px}
+.kcard .icon{padding:4px}.kcard .icon svg{width:15px;height:15px}
+.kempty{padding:14px;font-size:12.5px}
+.calbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.calbar h3{margin:0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.cal .dow{background:var(--soft);padding:8px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.cday{min-height:110px;padding:8px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.cal.week .cday{min-height:340px}
+.cday:nth-child(7n){border-right:0}
+.cday.over{background:var(--tint)}
+.cday.dim{background:var(--soft)}.cday.dim .dn{opacity:.45}
+.chd{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
+.chd b{font:600 14px var(--display);color:var(--ink);min-width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cday.today .chd b{background:var(--blue);color:#fff}
+.cev{border-radius:8px;border-left:3px solid var(--blue);background:var(--tint);padding:5px 8px;font-size:12px;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cev b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cev span{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cev[data-team=Documents]{background:#fce6f4;border-left-color:#e8663d}
+.cev[data-team="Arts & Design"]{background:#fbe8d6;border-left-color:#e08a1e}
+.cev[data-team=Technical]{background:#e3defb;border-left-color:#7c5ce0}
+.cev.late{background:var(--redbg);border-left-color:var(--red)}.cev.late b{color:var(--red)}
+.cev.done{opacity:.55}
+.cev.dragging{opacity:.4}
+.cmore{border:0;background:none;color:var(--blue);font-size:11.5px;font-weight:600;text-align:left;padding:0}
+.clegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.clegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.nodl{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+@media(max-width:900px){.cal.week{grid-template-columns:minmax(0,1fr)}.cal.week .cday{min-height:0;border-right:0}}
+@media(max-width:700px){.cal.month .cev span{display:none}.cal.month .cday{padding:4px;min-height:76px}}
+@media(max-width:520px){.fy{display:none}.user{margin-left:auto}}
+body{background:linear-gradient(135deg,#dcefec,#eaf1fa 50%,#f6f7fb) fixed}
+h1{font-size:40px;font-weight:500;letter-spacing:-.02em}
+.head{border:0;padding-bottom:0;margin-bottom:20px}
+.hero{margin:0 0 20px;padding:0;background:none}.hero h1{text-transform:none;font-size:clamp(32px,3.6vw,44px);font-weight:500}
+.card,.table{border:0;border-radius:24px;box-shadow:0 2px 14px #1620330d}
+.btn{border-radius:99px;min-height:40px}.btn.primary{background:#10201f;border-color:#10201f}
+.field{border-radius:14px}.seg{border-radius:99px;background:#ffffffa6}.seg button{border-radius:99px}
+th{background:#f3f8f7}
+.stats .card.stat{background:#a9ded7}
+.stats .chip{background:#ffffff8c!important;color:var(--ink)!important;border-radius:50%}
+.stats .stat .lab,.stats .stat .sub{color:#2f4a47}
+.homegrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.homegrid .stats.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.fi:last-child{border:0}
+.fi>div{flex:1;min-width:0;display:flex;flex-direction:column}.fi .av{width:38px;height:38px;flex:none}.fd{font-size:12px;white-space:nowrap}
+@media(max-width:1250px){.homegrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){.homegrid .stats.six{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1000px){
+ header.top{position:fixed;top:16px;left:16px;bottom:16px;width:252px;border:0;border-radius:28px;background:#ffffffc7;backdrop-filter:blur(16px);box-shadow:0 10px 36px #16203318;overflow-y:auto}
+ header.top .bar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:14px;padding:22px 16px;min-height:100%;max-width:none}
+ .brand{margin:0 0 6px 6px}#brandedit{position:absolute;top:24px;right:14px;margin:0}
+ nav{order:0;flex:0 0 auto;flex-basis:auto;flex-direction:column;gap:6px;overflow:visible}
+ nav::before{content:"Menu";font:500 22px var(--display);padding:4px 8px 10px}
+ nav a{gap:12px;padding:5px 14px 5px 5px;border-radius:99px;color:var(--ink)}
+ nav a svg.i{box-sizing:content-box;padding:9px;border-radius:50%;background:#e9f1f0}
+ nav a[aria-current]{background:#10201f;color:#fff}nav a[aria-current] svg.i{background:#ffffff26}
+ .fy{order:8;margin:auto 0 0;align-self:flex-start}
+ .user{order:9;margin:0;border-radius:22px;background:#fff;padding:10px;border:0;box-shadow:0 2px 12px #1620330d}
+ main.wrap{width:auto;max-width:none;margin:0 0 0 284px;padding:32px 32px 40px}
+ footer{margin-left:284px}
+}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1150px){.stats.six{grid-template-columns:repeat(3,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.six{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.stats,.stats.six,.grid2,.totals{grid-template-columns:minmax(0,1fr)}.totals{grid-template-columns:repeat(2,minmax(0,1fr))}.item{grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr) 34px}.item .line{display:none}.item .desc{grid-column:1/-1}.user span:last-child{display:none}.user{padding-right:3px}.search{flex-basis:100%}}
+
+.Admin{background:var(--tint);color:var(--blue);border-color:var(--bar2)}
+/* ---------- login gate ---------- */
+body.locked>:not(#login):not(script):not(style):not(link):not(meta):not(title){display:none!important}
+#login{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(160deg,var(--soft),var(--tint));overflow-y:auto}
+body.locked #login{display:flex}
+.lcard{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 28px;box-shadow:0 12px 40px rgba(16,32,31,.10)}
+.lbrand{display:flex;gap:11px;align-items:center;margin-bottom:26px}
+.lbrand b{display:block;font:700 16px/1.2 var(--display)}
+.lbrand small{display:block;font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.lcard h1{font:700 26px/1.2 var(--display);margin:0 0 6px}
+.lcard p.sub{margin:0 0 22px;color:var(--muted)}
+.lfield{display:block;margin-bottom:16px}
+.lfield>span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.lfield input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+.lfield input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.lpw{position:relative}
+.lpw input{padding-right:64px}
+.lpw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--blue);font-weight:600;font-size:13px;padding:6px 8px;border-radius:6px}
+.lerr{background:var(--redbg);color:var(--red);border:1px solid #f1c9d0;border-radius:10px;padding:10px 12px;margin-bottom:16px;font-size:14px}
+.lbtn{width:100%;border:0;border-radius:10px;background:var(--ink);color:#fff;padding:12px 16px;font-weight:600;font-size:16px}
+.lbtn:hover{background:var(--blue)}
+.lfoot{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+body.worker #brandedit,body.worker footer .sa{display:none}
+.wgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));align-items:start}
+.wcard{display:flex;flex-direction:column;gap:10px}
+.wcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.wcard dt{color:var(--muted)}.wcard dd{margin:0;text-align:right}
+.person{display:flex;gap:12px;align-items:center;margin-top:14px}.person b{display:block;font-weight:500}.person span{font-size:13px}
+.sglist{display:grid;gap:12px;max-width:720px}
+.dhello{display:flex;align-items:center;gap:14px;margin-bottom:24px}.dhello h1{margin:0;font-size:clamp(30px,4vw,46px)}
+.dgrid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+.dcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.dbig{font:600 clamp(72px,8vw,112px)/1 var(--display);letter-spacing:-.04em}
+.card.dearn{background:#a9ded7}.dmoney{font:700 34px/1.2 var(--display);overflow-wrap:anywhere}
+.dlink{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink)}.dlink:last-child{border-bottom:0}
+@media(max-width:1100px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.ForReview{background:#efeafd;color:#5b3fc4;border-color:#d9cff7}
+.revnote{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:8px 12px}
+.remind{display:flex;flex-wrap:wrap;gap:6px 16px;background:var(--amberbg);color:var(--amber);border-radius:14px;padding:12px 16px;margin-bottom:20px}
+.btn:disabled{opacity:.5;cursor:default}
+.sched{border-top:1px solid var(--line)}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.sday{text-align:center;display:flex;flex-direction:column;align-items:center;font-size:13px}.sday span{color:var(--muted)}
+.srow.today .sday b{background:#10201f;color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.scards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));align-items:start}
+.scard{border-radius:18px;overflow:hidden;background:var(--c);min-width:0}
+.t-doc{--c:#f8dcd3}.t-art{--c:#fcefcf}.t-tech{--c:#d8dafa}.t-none{--c:#d6f6e8}
+.shead{display:flex;gap:12px;align-items:center;padding:14px 14px 10px}.shead h3{overflow-wrap:anywhere}
+.snum{background:#fff;border-radius:12px;width:46px;height:46px;flex:none;display:grid;place-content:center;text-align:center;font-weight:700;line-height:1.1}.snum small{font-size:10px;color:var(--muted)}
+.sbody{margin:0 14px 14px;background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#0000000d}
+.sfoot>:last-child{margin-left:auto}
+.spill{background:#fff;border-radius:99px;padding:5px 12px;font-size:13px}
+.note2{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.note2:last-child{border:0}.note2 b{margin-right:8px}
+.trow{display:flex;flex-direction:column;gap:10px}.ttop{display:flex;justify-content:space-between;gap:12px}
+.tbar{display:flex;align-items:center;gap:10px;font-size:13px}.tbar i{flex:1;height:5px;border-radius:9px;background:var(--line);overflow:hidden}.tbar u{display:block;height:100%;background:#6c63e0}
+.kdue.late{color:var(--red)}
+/* ---------- warm theme ---------- */
+:root{--ink:#2b2d3a;--muted:#6f6e78;--line:#eee8dc;--blue:#8a6210;--tint:#fbefd0;--soft:#faf6ec;--bar2:#ecdcae;--gold:#e5ad33}
+body{background:linear-gradient(120deg,#f0d38a 0%,#f7ecd0 30%,#f4f1ea 60%,#f6d9d4 100%) fixed;color:var(--ink)}
+body::before{background:#f0d38a}
+header.top{background:#fffaf0e6}
+.card,.table{background:#ffffffd9;border-radius:18px;box-shadow:0 4px 20px #7a5a1014}
+th{background:#faf6ec}
+.btn.primary,.btn.primary:hover{background:var(--gold);border-color:var(--gold);color:#2b2105}
+.lbtn{background:var(--gold);color:#2b2105}.lbtn:hover{background:#d29b22}
+.stats .card.stat{background:#ffffffd9}.stats .chip{background:var(--tint)!important}.stats .stat .lab,.stats .stat .sub{color:var(--muted)}
+.srow.today .sday b{background:var(--gold);color:#2b2105}
+.tbar u{background:var(--gold)}
+@media(min-width:1000px){
+ header.top{border-radius:18px}
+ nav::before{content:none}
+ nav a{border-radius:0;margin-inline:-16px;padding:9px 16px;text-transform:uppercase;font-size:12.5px;letter-spacing:.06em;color:var(--muted);border-right:4px solid transparent}
+ nav a svg.i,nav a[aria-current] svg.i{background:none}
+ nav a[aria-current]{background:linear-gradient(90deg,transparent,#fbefd0);color:var(--blue);border-right-color:var(--gold)}
+}
+.user .av{flex:none}
+.org{max-width:1040px;margin:0 auto}
+.otop{display:flex;justify-content:center}
+.ostem{height:24px;width:1px;margin:0 auto;background:var(--line)}
+.ogrid{display:flex;flex-wrap:wrap;justify-content:center;gap:40px 14px;border-top:1px solid var(--line);padding-top:44px}
+.onode{position:relative;width:240px;max-width:100%;background:#fff;color:#10201f;border:1px solid var(--line);border-radius:10px;padding:34px 16px 14px;overflow-wrap:anywhere}
+.onode>img,.onode>.av{position:absolute;top:-22px;left:14px;border:2px solid #fff}
+.onode b{display:block;font-weight:600}.onode span:not(.av){display:block;font-size:12.5px;color:var(--muted)}
+.ncount{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}.scost{font-size:24px;font-weight:700}.otop{padding-top:24px}.otier{border-top:1px solid var(--line);padding-top:12px;text-align:center}.otier .ogrid{border:0;padding-top:34px;padding-bottom:12px}
+@media(min-width:1000px){header.top nav a{padding-block:6px}}
+.topbar{display:flex;gap:16px;align-items:center;justify-content:space-between;background:#ffffff80;border-radius:14px;padding:8px 14px;margin-bottom:20px}
+.topbar .search{flex:1;background:none;border:0}
+.dtitle{margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.dgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.pcard{display:flex;flex-direction:column;gap:12px}
+.tag{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:4px 10px;border-radius:6px;background:#eaf0fd;color:#2f55a8}
+.tag.amber{background:var(--tint);color:var(--blue)}.tag.green{background:var(--greenbg);color:var(--green)}.tag.red{background:#fdeee7;color:#a8481c}
+.tag.line{background:none;border:1px solid currentColor;color:var(--blue)}.tag.line.High{color:var(--red)}.tag.line.Low{color:var(--green)}
+.pbar{height:5px;border-radius:9px;background:var(--line);overflow:hidden}.pbar u{display:block;height:100%;background:#4c519e}
+.nrow{border-bottom:1px solid var(--line)}.nrow:last-child{border:0}
+.nrow>button{display:flex;width:100%;gap:14px;align-items:center;background:none;border:0;padding:12px 0;text-align:left}
+.nrow .no{font-weight:700;font-size:13px}.nrow .nm{flex:1;min-width:0;overflow-wrap:anywhere}.nrow svg.i{color:var(--muted)}
+.nrow.fin .nm{text-decoration:line-through;color:var(--muted)}.nrow.fin svg.i{color:#fff;background:#4f9a45;border-radius:50%}
+.nmore{display:flex;flex-direction:column;gap:8px;padding:0 0 14px}
+.round{width:30px;height:30px;border-radius:50%;border:0;background:var(--gold);font-weight:700}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:12px;font-size:13px}
+.mcal b{font-size:10.5px}.mcal span{position:relative;width:32px;max-width:100%;height:32px;line-height:32px;justify-self:center;border-radius:50%}
+.mcal .dim{opacity:.35}.mcal .has::after{content:"";position:absolute;left:calc(50% - 3px);bottom:1px;width:6px;height:6px;border-radius:50%;background:#d9622b}
+.mcal .now{background:var(--gold);font-weight:700}
+@media(max-width:1250px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.dgrid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}.kdue.soon{color:var(--amber)}
+</style>
+
+
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="ltitle">
+  <form class="lcard" id="loginform" novalidate autocomplete="on">
+    <div class="lbrand"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></div>
+    <h1 id="ltitle">Sign in</h1>
+    <p class="sub">Enter your email and password to open the operations console.</p>
+    <div class="lerr" id="lerr" role="alert" hidden></div>
+    <label class="lfield"><span>Email</span><input id="lemail" name="email" type="email" autocomplete="username" inputmode="email" required></label>
+    <label class="lfield"><span>Password</span><span class="lpw"><input id="lpass" name="password" type="password" autocomplete="current-password" required><button type="button" id="lshow" aria-label="Show password">Show</button></span></label>
+    <button class="lbtn" type="submit">Sign in</button>
+    <p class="lfoot">Internal use only. © 2027 De Lafren Corporation.</p>
+  </form>
+</div>
+<header class="top"><div class="bar wrap">
+  <a class="brand" id="brand" href="#home"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></a><button type="button" class="icon" id="brandedit" data-act="edit-brand" title="Edit logo and company name" aria-label="Edit logo and company name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
+  <nav id="nav" aria-label="Main"></nav>
+  <span class="fy">FISCAL YEAR 2027</span>
+  <a class="user" href="#profile" id="me" style="color:inherit"><span class="av">DF</span><span>Dela Fren Commissioner</span></a>
+</div></header>
+<div id="notice" role="status" hidden></div>
+<main class="wrap" id="view"></main>
+<footer><div class="wrap"><span>© 2027 De Lafren Corporation. Internal operations console.</span><span><span class="sa"><a href="#supervisors">Supervisor access</a> · </span><a href="#" id="signout">Sign out</a></span></div></footer>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script>
+const FY = 2027;
+let dl = null;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+const r2 = n => Math.round(n * 100) / 100;
+const peso = n => (n < 0 ? '−' : '') + '₱' + Math.abs(r2(n)).toLocaleString('en-PH', {maximumFractionDigits: 2});
+const fdate = d => d ? `${MONTHS[+d.slice(5,7) - 1].slice(0,3)} ${+d.slice(8,10)}, ${d.slice(0,4)}` : '—';
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0,10); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+const PATHS = {
+  home:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  tasks:'<path d="M3 7l2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+  money:'<path d="M19 7V4H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6"/><path d="M17 14h.01"/>',
+  sheet:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+  invoices:'<path d="M5 2v20l2-1 2 1 3-1 3 1 2-1 2 1V2l-2 1-2-1-3 1-3-1-2 1zM8 8h8M8 12h8M8 16h5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/>',
+  store:'<path d="M4 9v12h16V9M3 9l2-6h14l2 6zM9 21v-7h6v7"/>',
+  up:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', down:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+  check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  percent:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
+  arrow:'<path d="M7 17L17 7M8 7h9v9"/>', plus:'<path d="M12 5v14M5 12h14"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  edit:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+  download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'
+};
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
+
+/* ---------- data ---------- */
+const S = {businesses:[], supervisors:[], records:[], invoices:[], profile:[], accounts:[], suggestions:[], history:[]};
+const loaded = new Set();
+const ready = () => loaded.size === Object.keys(S).length;
+const chains = new Map();
+let db = null, memId = 0;
+const ADMIN_EMAIL = 'invest.legavinaloyan@gmail.com';
+const SUPABASE_URL = 'https://ndzslzxmvrwyzqjfgoyp.supabase.co', SUPABASE_KEY = 'sb_publishable_6ldWx0m-ExTh4HG4GWkZzQ_DLigFOIk'; /* public key: access is enforced by the database rules */
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let curEmail = null;
+const DEFAULT_BIZ = [
+  {id:'edukanto', name:'Edukanto', email:'edukanto.academic@gmail.com', logo:'data:image/jpeg;base64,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', allocation:15, referral:10},
+  {id:'kampus-wise', name:'Kampus Wise', email:'kamuswise@gmail.com', logo:'data:image/jpeg;base64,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', allocation:15, referral:10}
+];
+/* Adds any default business that is not saved yet. */
+let seeded = false;
+function seedBiz() {
+  if (!db || !isAdmin() || !loaded.has('profile') || !loaded.has('businesses')) return;
+  if (seeded) return; seeded = true;
+  for (const {id, ...b} of DEFAULT_BIZ) {
+    if (bizByName(b.name)) continue;
+    if (db) queue('businesses/' + id, () => db.collection('businesses').doc(id).set({...b, createdAt: Date.now()}));
+    else S.businesses.push({id, ...b, createdAt: Date.now()});
+  }
+}
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 4500); }
+function writeFailed(e) {
+  toast(e && e.code === 'invalid_argument' ? "That change wasn't saved. You may have view-only access."
+    : e && e.code === 'quota_exceeded' ? "The database is full. Delete old entries, then try again."
+    : "That change wasn't saved. Check your connection and try again.");
+}
+function queue(key, fn) { const p = (chains.get(key) || Promise.resolve()).then(fn).catch(writeFailed); chains.set(key, p); return p; }
+const LOGGED = ['records','invoices','accounts','supervisors','businesses'];
+function logChange(col, what, item) {
+  if (!curEmail || !LOGGED.includes(col)) return;
+  create('history', {by: curEmail, what, item: String(item?.client || item?.number || item?.name || ''), kind: col});
+}
+function create(col, data) {
+  logChange(col, 'Added', data);
+  data = {...data, createdAt: Date.now()};
+  if (db) { const ref = db.collection(col).doc(); return queue(col + '/' + ref.id, () => ref.set(data)); }
+  S[col].push({...data, id: 'm' + (++memId)}); refresh();
+}
+function patch(col, id, data) {
+  logChange(col, data.paidOn ? 'Marked paid' : data.approvedAt ? 'Approved' : data.worker && data.requests ? 'Accepted request' : 'Changed ' + Object.keys(data).join(', '), S[col].find(x => x.id === id));
+  if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).update(data));
+  const x = S[col].find(x => x.id === id); if (x) Object.assign(x, data); saveLocalAccounts(); refresh();
+}
+function remove(col, id) {
+  logChange(col, 'Deleted', S[col].find(x => x.id === id));
+  if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).delete());
+  S[col] = S[col].filter(x => x.id !== id); saveLocalAccounts(); refresh();
+}
+const rows = col => [...S[col]].sort((a, b) => (a.date || a.name || '').localeCompare(b.date || b.name || '') || num(a.createdAt) - num(b.createdAt));
+const find = (col, id) => S[col].find(x => x.id === id);
+const bizByName = n => S.businesses.find(b => (b.name || '').toLowerCase() === String(n).trim().toLowerCase());
+const ratesFor = name => { const b = bizByName(name); return {allocationRate: b ? num(b.allocation) : 15, referralRate: b ? num(b.referral) : 10}; };
+
+/* Profit = revenue − cost. Allocation and referral are each a share of profit (never negative). */
+function calc(r) {
+  const rev = num(r.revenue), cost = num(r.cost), profit = r2(rev - cost), base = Math.max(profit, 0);
+  const alloc = r2(base * num(r.allocationRate ?? 15) / 100);
+  const ref = r.supervisor ? r2(base * num(r.referralRate ?? 10) / 100) : 0;
+  return {rev, cost, profit, alloc, ref, remain: r2(profit - alloc - ref)};
+}
+function total(list) {
+  const t = {rev:0, cost:0, profit:0, alloc:0, ref:0, remain:0, pending:0, paid:0};
+  for (const r of list) {
+    const c = calc(r);
+    for (const k of ['rev','cost','profit','alloc','ref','remain']) t[k] = r2(t[k] + c[k]);
+    const k = r.referralStatus === 'Paid' ? 'paid' : 'pending'; t[k] = r2(t[k] + c.ref);
+  }
+  return t;
+}
+const inYear = (r, y) => (r.date || '').startsWith(String(y));
+const inMonth = (r, m) => !m || +(r.date || '').slice(5,7) === m;
+const years = () => [...new Set([2026, FY, 2028, ...S.records.map(r => +(r.date || '').slice(0,4)).filter(Boolean)])].sort();
+const allocLabel = list => { const r = new Set(list.map(x => num(x.allocationRate ?? 15))); return r.size > 1 ? 'Company reserve' : `Company reserve (${r.size ? [...r][0] : 15}%)`; };
+
+/* ---------- shared pieces ---------- */
+const head = (eye, title, desc, actions = '') => `<div class="head"><div style="min-width:0"><p class="eyebrow">${eye}</p><h1>${title}</h1><p class="muted">${desc}</p></div><div class="row">${actions}</div></div>`;
+const addBtn = (act, label) => `<button class="btn primary" data-act="${act}">${icon('plus')}${label}</button>`;
+const stat = (lab, val, sub, ic, tone = '') => `<div class="card stat"><div class="top"><span class="lab">${lab}</span>${ic ? `<span class="chip ${tone}">${icon(ic)}</span>` : ''}</div><div class="val">${ready() ? val : '—'}</div><div class="sub">${sub}</div></div>`;
+const emptyRow = (cols, title, text) => `<tr><td colspan="${cols}" class="empty">${ready() ? `<b>${title}</b>${text}` : 'Loading your records…'}</td></tr>`;
+const th = list => `<thead><tr>${list.map(h => `<th class="${h[0] === '>' ? 'r' : ''}">${h.replace(/^>/, '')}</th>`).join('')}</tr></thead>`;
+const rowBtns = (col, id, what) => `<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
+const options = (list, sel) => list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+const searchBox = (id, ph, val) => `<label class="field search">${icon('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(val)}"></label>`;
+const matches = (q, ...vals) => !q || vals.join(' ').toLowerCase().includes(q.toLowerCase());
+function paint(sel, html) {
+  const el = $(sel), a = document.activeElement, key = a && el.contains(a) ? a.dataset.key : null;
+  el.innerHTML = html;
+  if (key) el.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll: true});
+}
+
+/* ---------- views ---------- */
+const F = {task:{q:'', st:'All', sup:'', mode:'schedule', cal:{view:'week', anchor:today()}}, money:{year:FY, month:0}, sheet:{q:'', year:FY, month:0}, inv:{q:''}, rep:{type:'month', date:(today().startsWith(String(FY)) ? today() : FY + '-01-01'), month:(today().startsWith(String(FY)) ? +today().slice(5,7) : 1), year:FY}};
+const views = {};
+
+views.home = {
+  nav:['Home','home'],
+  mount: () => `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br>Corporation</h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>
+    <div id="need"></div><div class="row" id="backup" style="margin-bottom:24px"></div><div class="homegrid"><div><div class="tiles">${[['tasks','Task Track','Monitor clients, tasks, and project progress.'],['money','Total Money','Track all revenue, expenses, and profits earned within the year.'],['sheet','Spreadsheet','Manage all client and financial records.']]
+      .map(([k,t,d]) => `<a class="card tile" href="#${k}"><span class="chip">${icon(k)}</span><h2>${t}</h2><span class="muted">${d}</span><span class="go">Open ${icon('arrow')}</span></a>`).join('')}</div>
+    <div class="sectionhead"><div><h2>Quick overview</h2><p class="muted">Live totals from every transaction dated in ${FY}.</p></div><a href="#money">Financial dashboard ${icon('arrow')}</a></div><div class="stats six" id="hs"></div></div><aside class="card feed"><div class="sectionhead"><h3>Live feed</h3><span class="muted">Latest tasks</span></div><div id="feed"></div></aside></div>`,
+  update() {
+    const list = S.records.filter(r => inYear(r, FY)), t = total(list);
+    const clients = new Set(list.map(r => (r.client || '').trim().toLowerCase()).filter(Boolean)).size;
+    const c = counts();
+    paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
+    paint('#backup', isAdmin() ? '<button class="btn" data-act="backup" data-v="records">Back up tasks (CSV)</button><button class="btn" data-act="backup" data-v="invoices">Back up invoices (CSV)</button>' : '');
+    paint('#hs', stat('Total revenue this year', peso(t.rev), 'Collected across all clients', 'up')
+      + stat('Total profit this year', peso(t.profit), 'Revenue less expenses', 'check', 'green')
+      + stat('Total clients', clients, `${plural(list.length, 'record')} logged`, 'users', 'grey')
+      + stat('Active tasks', list.filter(r => r.progress !== 'Completed').length, 'Pending or in progress', 'clock')
+      + stat('Due this week', S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline >= today() && r.deadline <= weekOf(today()).end).length, 'Today through Sunday', 'tasks')
+      + stat('Overdue', S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline < today()).length, 'Past deadline, not completed', 'clock', 'red'));
+    paint('#feed', [...S.records].sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 7).map(r => `<div class="fi"><span class="av">${esc(initials(r.client))}</span><div><b>${esc(r.client)}</b><span class="muted">${esc(r.business)} · ${esc(r.progress || 'Pending')}</span></div><span class="muted fd">${r.deadline ? fdate(r.deadline) : ''}</span></div>`).join('') || '<p class="muted">Nothing yet. New tasks show up here.</p>');
+  }
+};
+
+function dueInfo(r) {
+  if (!r.deadline) return {txt: 'No deadline', cls: ''};
+  const days = Math.round((Date.parse(r.deadline + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 864e5);
+  if (r.progress === 'Completed') return {txt: `Due ${fdate(r.deadline)}`, cls: ''};
+  if (days < 0) return {txt: `Overdue by ${plural(-days, 'day')} · ${fdate(r.deadline)}`, cls: 'late'};
+  if (days === 0) return {txt: 'Due today', cls: 'soon'};
+  if (days <= 3) return {txt: `Due in ${plural(days, 'day')} · ${fdate(r.deadline)}`, cls: 'soon'};
+  return {txt: `Due ${fdate(r.deadline)}`, cls: ''};
+}
+const BOARD_COLS = [['Documents', 'Documents'], ['Arts & Design', 'Arts & Design'], ['Technical', 'Technical']];
+function kcard(r) {
+  const d = dueInfo(r), pr = r.priority || 'Medium', st = (r.progress || 'Pending'), pay = r.paymentStatus || 'Unpaid';
+  return `<div class="kcard" draggable="true" data-card="${esc(r.id)}">
+    <div class="ktop"><b class="ktitle">${esc(r.client)}</b><span class="prio ${esc(pr)}">${esc(pr)}</span></div>
+    <div class="kline"><span class="kbiz">${esc(r.business)}</span><span class="kdue ${d.cls}">${icon('clock')}${esc(d.txt)}</span></div>
+    ${r.remarks ? `<p class="knote">${esc(r.remarks)}</p>` : ''}
+    ${takenBy(r) ? `<div class="kline"><span class="kbiz">Workforce: ${esc(takenBy(r).name)}</span></div>` : ''}
+    <div class="kline"><span class="kmoney2">Revenue <b>${peso(num(r.revenue))}</b></span><span class="kmoney2">Cost <b>${peso(num(r.cost))}</b></span><span class="pill ${esc(pay)}" style="margin-left:auto">${esc(pay)}</span></div>
+    <div class="kfoot">${r.supervisor ? `<span class="av" title="${esc(r.supervisor)}">${esc(initials(r.supervisor))}</span><span class="who">${esc(r.supervisor)}</span>` : `<span class="who">No supervisor</span>`}
+      <select class="pill ${esc(st.replace(' ', ''))}" data-progress="${esc(r.id)}" data-key="b${esc(r.id)}" aria-label="Progress for ${esc(r.client)}">${options(CHOICES.progress, st)}</select>${rowBtns('records', r.id, r.client)}</div>
+  </div>`;
+}
+/* ---------- task schedule ---------- */
+const TONE = {'Documents':'t-doc', 'Arts & Design':'t-art', 'Technical':'t-tech'};
+function schedCard(r, inner, foot) {
+  return `<article class="scard ${TONE[r.team] || 't-none'}"><div class="shead"><span class="snum">${r.deadline ? +r.deadline.slice(8) : '—'}<small>${r.deadline ? MONTHS[+r.deadline.slice(5, 7) - 1].slice(0, 3) : ''}</small></span><div><h3>${esc(r.client)}</h3><span>${esc(r.business) || 'No page'}</span></div></div>
+    <div class="sbody"><b>${esc(r.team || 'No team yet')}</b><span class="muted">${esc(dueInfo(r).txt)}</span>${inner}</div><div class="sfoot">${foot}</div></article>`;
+}
+function scheduleHTML(list, card) {
+  const anchor = F.week || today(), w = weekOf(anchor), t0 = today();
+  const days = Array.from({length: 7}, (_, i) => addDays(w.start, i));
+  const row = (label, items, empty, cls = '') => `<div class="srow ${cls} ${items.length ? '' : 'none'}"><div class="sday">${label}</div>${items.length ? `<div class="scards">${items.map(card).join('')}</div>` : `<span class="muted">${empty}</span>`}</div>`;
+  const overdue = list.filter(r => r.deadline && r.deadline < w.start && r.progress !== 'Completed');
+  const later = list.filter(r => r.deadline > w.end).sort((a, b) => a.deadline.localeCompare(b.deadline)), none = list.filter(r => !r.deadline);
+  return `<div class="calbar"><button class="btn" data-act="wk-prev" data-key="wp" aria-label="Previous week">‹</button><button class="btn" data-act="wk-next" data-key="wn" aria-label="Next week">›</button><button class="btn" data-act="wk-today" data-key="wt">This week</button><h3>${fdate(w.start)} – ${fdate(w.end)}</h3></div>
+    <div class="sched">${overdue.length ? row('<b>Earlier</b>', overdue, '') : ''}
+    ${days.map((d, i) => row(`<span>${WD[i]}</span><b>${+d.slice(8)}</b>`, list.filter(r => r.deadline === d), i > 4 ? 'Weekend' : 'No task.', d === t0 ? 'today' : '')).join('')}
+    ${later.length ? row('<b>Later</b>', later, '') : ''}${none.length ? row('<b>No date</b>', none, '') : ''}</div>`;
+}
+
+/* ---------- task calendar ---------- */
+function calChip(r) {
+  const d = dueInfo(r), late = d.cls === 'late', st = r.progress || 'Pending';
+  return `<div class="cev ${late ? 'late' : ''} ${st === 'Completed' ? 'done' : ''}" data-team="${esc(r.team || '')}" draggable="true" data-card="${esc(r.id)}" data-act="edit" data-col="records" data-id="${esc(r.id)}" role="button" tabindex="0" title="${esc(r.client)} · ${esc(r.business)} · ${esc(st)}${r.deadline ? ' · ' + esc(d.txt) : ''}"><b>${esc(r.client)}</b><span>${esc(r.business)} · ${esc(st)}</span></div>`;
+}
+function calendarHTML(base, c = F.task.cal, chip = calChip) {
+  const t0 = today(), by = {};
+  base.forEach(r => { if (r.deadline) (by[r.deadline] ||= []).push(r); });
+  const none = base.filter(r => !r.deadline);
+  const y = +c.anchor.slice(0, 4), m = +c.anchor.slice(5, 7);
+  let title, body;
+  if (c.view === 'week') {
+    const w = weekOf(c.anchor);
+    title = `${fdate(w.start)} – ${fdate(w.end)}`;
+    body = `<div class="cal week">${Array.from({length: 7}, (_, i) => { const d = addDays(w.start, i);
+      return `<div class="cday ${d === t0 ? 'today' : ''}" data-day="${d}"><div class="chd"><span>${WD[i]}</span><b>${+d.slice(8)}</b></div>${(by[d] || []).map(chip).join('')}</div>`; }).join('')}</div>`;
+  } else {
+    title = `${MONTHS[m - 1]} ${y}`;
+    const first = `${y}-${pad2(m)}-01`, last = `${y}-${pad2(m)}-${pad2(new Date(y, m, 0).getDate())}`;
+    const start = weekOf(first).start, end = weekOf(last).end, days = [];
+    for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+    body = `<div class="cal month">${WD.map(w => `<div class="dow">${w}</div>`).join('')}${days.map(d => { const ev = by[d] || [];
+      return `<div class="cday ${d === t0 ? 'today' : ''} ${d.slice(0, 7) !== first.slice(0, 7) ? 'dim' : ''}" data-day="${d}"><div class="chd"><b class="dn">${+d.slice(8)}</b></div>${ev.slice(0, 3).map(chip).join('')}${ev.length > 3 ? `<button class="cmore" data-act="cal-day" data-v="${d}">+${ev.length - 3} more</button>` : ''}</div>`; }).join('')}</div>`;
+  }
+  const legend = [['#e8663d', 'Documents'], ['#e08a1e', 'Arts & Design'], ['#7c5ce0', 'Technical'], ['var(--red)', 'Overdue']].map(([col, l]) => `<span><i style="background:${col}"></i>${esc(l)}</span>`).join('');
+  return `<div class="calbar"><button class="btn" data-act="cal-prev" data-key="cp" aria-label="Previous">‹</button><button class="btn" data-act="cal-next" data-key="cn" aria-label="Next">›</button><button class="btn" data-act="cal-today" data-key="ct">Today</button><h3>${title}</h3>
+    <div class="seg end" style="margin-left:auto">${[['week', 'Week'], ['month', 'Month']].map(([k, l]) => `<button data-act="cal-view" data-v="${k}" data-key="cv${k}" aria-pressed="${c.view === k}">${l}</button>`).join('')}</div></div>${body}
+    <div class="clegend">${legend}</div>
+    ${none.length ? `<div class="card" style="margin-top:16px;padding:14px"><b>No deadline (${none.length})</b>${chip === calChip ? '<p class="muted" style="margin-bottom:8px">Drag one onto a day to give it a deadline.</p>' : ''}<div class="nodl">${none.map(chip).join('')}</div></div>` : ''}`;
+}
+
+views.tasks = {
+  nav:['Task Track','tasks'],
+  mount: () => head('Clients &amp; delivery', 'Task Track', 'Every client engagement, the supervisor responsible, and where the work stands right now.', addBtn('add-record', 'Add task'))
+    + `<div class="toolbar">${searchBox('tq', 'Search client, business or remarks', F.task.q)}<div class="seg" id="tmode"></div><div class="seg" id="tseg"></div><select class="field end" id="tsup" aria-label="Supervisor" style="min-width:220px"></select></div>
+    <div class="table" id="tlist"><table>${th(['Client name','Business','Supervisor','Date','Progress','Deadline','Remarks','>Actions'])}<tbody id="tb"></tbody></table></div><div id="tsched"></div><div class="board" id="tboard"></div><div id="tcal"></div><p class="muted" id="tc" style="margin-top:14px"></p>`,
+  update() {
+    const f = F.task, all = rows('records'), mode = f.mode || 'schedule', board = mode === 'board', cal = mode === 'calendar', listMode = mode === 'list';
+    const sups = [...new Set([...S.supervisors.map(s => s.name), ...all.map(r => r.supervisor)].filter(Boolean))].sort();
+    paint('#tmode', [['schedule', 'Schedule'], ['board', 'Board'], ['calendar', 'Calendar'], ['list', 'List']].map(([k, l]) => `<button data-act="tmode" data-v="${k}" data-key="m${k}" aria-pressed="${mode === k}">${l}</button>`).join(''));
+    paint('#tseg', ['All', ...CHOICES.progress].map(s => `<button data-act="status" data-v="${s}" data-key="${s}" aria-pressed="${f.st === s}">${s}</button>`).join(''));
+    $('#tsup').innerHTML = options([['', 'All supervisors'], ...sups.map(s => [s, s])], f.sup);
+    $('#tseg').hidden = !listMode; $('#tlist').hidden = !listMode; $('#tboard').hidden = !board; $('#tsched').hidden = mode !== 'schedule'; $('#tcal').hidden = !cal;
+    const base = all.filter(r => (!f.sup || r.supervisor === f.sup) && matches(f.q, r.client, r.business, r.remarks));
+    if (mode === 'schedule') {
+      paint('#tsched', scheduleHTML(base, r => schedCard(r, r.remarks ? `<p>${esc(r.remarks)}</p>` : '',
+        `<span class="spill">${esc(r.progress || 'Pending')}</span><span class="spill">${esc(r.supervisor || 'No supervisor')}</span><button class="icon" data-act="edit" data-col="records" data-id="${esc(r.id)}" data-key="se${esc(r.id)}" aria-label="Edit ${esc(r.client)}">${icon('edit')}</button>`)));
+      $('#tc').textContent = ready() ? `Showing ${base.length} of ${plural(all.length, 'task')} by deadline.` : '';
+      return;
+    }
+    if (cal) {
+      paint('#tcal', calendarHTML(base));
+      $('#tc').textContent = ready() ? 'Drag a task to another day to change its deadline. Click a task to edit it.' : '';
+      return;
+    }
+    if (board) {
+      const byDue = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || (a.date || '').localeCompare(b.date || '');
+      const known = BOARD_COLS.map(c => c[0]), noTeam = base.filter(r => !known.includes(r.team));
+      const cols = [...BOARD_COLS, ...(noTeam.length ? [['', 'No team']] : [])];
+      paint('#tboard', cols.map(([k, label]) => { const cards = (k ? base.filter(r => r.team === k) : noTeam).sort(byDue), t = total(cards);
+        return `<div class="kcol" data-col="${esc(k)}"><div class="khead"><i></i>${esc(label)}<span class="n">${cards.length}</span></div><div class="ksum"><span>Revenue <b>${peso(t.rev)}</b></span><span>Cost <b>${peso(t.cost)}</b></span></div>${cards.map(kcard).join('') || `<div class="kempty">${ready() ? 'Drop tasks here' : 'Loading…'}</div>`}</div>`; }).join(''));
+      $('#tc').textContent = ready() ? `Showing ${base.length} of ${plural(all.length, 'task')}. Drag a card to another team column to reassign it. Use the status menu on a card to change its progress.` : '';
+      return;
+    }
+    const list = base.filter(r => f.st === 'All' || r.progress === f.st);
+    paint('#tb', list.map(r => `<tr><td><b style="font-weight:500">${esc(r.client)}</b></td><td class="muted">${esc(r.business)}</td><td class="muted">${esc(r.supervisor) || '—'}</td><td class="muted">${fdate(r.date)}</td>
+      <td><select class="pill ${esc((r.progress || 'Pending').replace(' ', ''))}" data-progress="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Progress for ${esc(r.client)}">${options(CHOICES.progress, r.progress)}</select></td>
+      <td class="muted">${fdate(r.deadline)}</td><td class="muted wide">${esc(r.remarks) || '—'}</td><td class="r">${rowBtns('records', r.id, r.client)}</td></tr>`).join('')
+      || emptyRow(8, all.length ? 'Nothing matches' : 'No tasks yet', all.length ? 'Try another search or filter.' : 'Add a task to start tracking a client.'));
+    $('#tc').textContent = ready() ? `Showing ${list.length} of ${plural(all.length, 'task')}. Progress changes save instantly.` : '';
+  }
+};
+
+views.money = {
+  nav:['Total Money','money'],
+  mount: () => head('Financial dashboard', 'Total Money', 'Revenue, expenses, company reserve and supervisor referrals — calculated from every record in the spreadsheet.', `<select class="field" id="myear" aria-label="Year" style="min-width:128px"></select>`)
+    + `<div class="seg" id="mseg"></div><p class="period" id="mper"></p><div class="stats six" id="ms"></div>
+    <div class="card" id="mrep" style="margin-bottom:24px"></div>
+    <div class="split"><div class="card"><div class="sectionhead"><div><h3>Monthly performance</h3><p class="muted" id="msub"></p></div><div class="legend"><span><i style="background:var(--blue)"></i>Revenue</span><span><i style="background:var(--bar2)"></i>Expenses</span></div></div><div class="chartbox" id="chart"></div></div><div class="card" id="msum"></div></div>
+    <div class="table"><div class="panelhead"><h3 id="mtt"></h3><span class="muted">Tap a row to filter the dashboard</span></div><table>${th(['Month','>Revenue','>Expenses','>Profit','>Company reserve','>Referrals','>Remaining'])}<tbody id="mb"></tbody></table></div>`,
+  update() {
+    const f = F.money, year = S.records.filter(r => inYear(r, f.year)), list = year.filter(r => inMonth(r, f.month)), t = total(list);
+    const period = f.month ? `${MONTHS[f.month - 1]} ${f.year}` : `Full year ${f.year}`;
+    $('#myear').innerHTML = options(years(), f.year);
+    paint('#mseg', ['Full year', ...MONTHS.map(m => m.slice(0,3))].map((m, i) => `<button data-act="month" data-v="${i}" data-key="${i}" aria-pressed="${f.month === i}">${m}</button>`).join(''));
+    $('#mper').textContent = `${period} · ${plural(list.length, 'record')}`;
+    paint('#ms', stat('Total revenue', peso(t.rev), 'Money collected', 'up') + stat('Total expenses', peso(t.cost), 'Cost of delivery', 'down', 'red')
+      + stat('Total profit', peso(t.profit), 'Revenue less expenses', 'money', 'green') + stat(`${allocLabel(list)}`, peso(t.alloc), 'For reserve and other expenses', 'percent')
+      + stat('Supervisor referrals', peso(t.ref), `${peso(t.pending)} still pending`, 'users', 'grey') + stat('Remaining earnings', peso(t.remain), 'After reserve &amp; referral', 'check', 'green'));
+    paint('#mrep', repForm());
+    $('#msub').textContent = `Revenue against expenses, ${f.year}`;
+    paint('#msum', `<h3>${f.month ? 'Monthly' : 'Yearly'} summary</h3><p class="muted" style="margin-bottom:8px">${f.month ? period : 'Pick a month above to drill into its numbers'}</p>`
+      + [['Revenue',t.rev],['Expenses',t.cost],['Profit',t.profit,'pos'],['Company reserve',t.alloc],['Supervisor referrals',t.ref],['Remaining earnings',t.remain,'pos']]
+        .map(([l,v,c]) => `<div class="sum"><span>${l}</span><b class="${c || ''}">${peso(v)}</b></div>`).join('')
+      + `<p class="note">The company reserve, kept for reserve and other expenses, uses each transaction's own rate (15% by default), so businesses with different commission agreements stay accurate.</p>`);
+    const months = MONTHS.map((_, i) => total(year.filter(r => inMonth(r, i + 1))));
+    const cells = (x, bold) => `<td class="r">${peso(x.rev)}</td><td class="r muted">${peso(x.cost)}</td><td class="r pos">${peso(x.profit)}</td><td class="r muted">${peso(x.alloc)}</td><td class="r muted">${peso(x.ref)}</td><td class="r">${bold ? peso(x.remain) : `<b>${peso(x.remain)}</b>`}</td>`;
+    $('#mtt').textContent = `Month-by-month records · ${f.year}`;
+    paint('#mb', months.map((x, i) => `<tr class="monthrow" data-act="month" data-v="${i + 1}" aria-selected="${f.month === i + 1}"><td><button data-key="${i}">${MONTHS[i]}</button></td>${cells(x)}</tr>`).join('')
+      + `<tr style="background:var(--soft);font-weight:700"><td>Year total</td>${cells(total(year), true)}</tr>`);
+    drawChart(months);
+  }
+};
+
+function drawChart(months) {
+  const box = $('#chart'), W = Math.max(box.clientWidth, 260), H = 320, L = 52, B = 24, T = 8;
+  const max = Math.max(0, ...months.flatMap(m => [m.rev, m.cost]));
+  let step = 1;
+  if (max > 4) { const q = max / 4, p = 10 ** Math.floor(Math.log10(q)); step = [1,2,2.5,5,10].find(s => s * p >= q) * p; }
+  const top = step * 4, y = v => T + (H - T - B) * (1 - Math.max(v, 0) / top), band = (W - L) / 12, bw = Math.min(18, band * .34);
+  const axis = v => '₱' + new Intl.NumberFormat('en', {notation:'compact', maximumFractionDigits:2}).format(v);
+  const bar = (x, v, fill) => { if (v <= 0) return ''; const t = y(v), b = y(0), r = Math.min(4, b - t, bw / 2); return `<path fill="${fill}" d="M${x} ${b}V${t + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${b}z"/>`; };
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Monthly revenue and expenses. The month-by-month table below lists the same figures.">
+    ${[0,1,2,3,4].map(i => `<line x1="${L}" x2="${W}" y1="${y(step * i)}" y2="${y(step * i)}" stroke="var(--line)"/><text x="${L - 10}" y="${y(step * i) + 4}" text-anchor="end">${axis(step * i)}</text>`).join('')}
+    ${months.map((m, i) => { const c = L + band * i + band / 2; return bar(c - bw - 1, m.rev, 'var(--blue)') + bar(c + 1, m.cost, 'var(--bar2)') + `<text x="${c}" y="${H - 4}" text-anchor="middle">${MONTHS[i].slice(0, band < 30 ? 1 : 3)}</text><rect x="${L + band * i}" y="0" width="${band}" height="${H}" fill="transparent" data-m="${i}"/>`; }).join('')}
+    </svg><div class="tip" hidden></div>`;
+  const tip = $('.tip', box);
+  box.onpointermove = box.onpointerdown = e => {
+    const i = e.target.dataset?.m; if (i === undefined) { tip.hidden = true; return; }
+    const m = months[i];
+    tip.innerHTML = `<b>${MONTHS[i]}</b><br>Revenue ${peso(m.rev)}<br>Expenses ${peso(m.cost)}`; tip.hidden = false;
+    tip.style.left = Math.min(L + band * i, W - tip.offsetWidth) + 'px'; tip.style.top = '24px';
+  };
+  box.onpointerleave = () => tip.hidden = true;
+}
+
+views.sheet = {
+  nav:['Spreadsheet','sheet'],
+  mount: () => head('Client &amp; financial records', 'Spreadsheet', 'Click any cell to edit it. Profit and referral columns recalculate the moment revenue or cost changes.', `<a class="btn" href="#businesses">${icon('store')}Businesses</a>${addBtn('add-record', 'Add record')}`)
+    + `<div class="toolbar">${searchBox('sq', 'Search records', F.sheet.q)}<select class="field" id="syear" aria-label="Year" style="min-width:112px"></select><select class="field" id="smonth" aria-label="Month" style="min-width:160px">${options([[0,'All months'], ...MONTHS.map((m,i) => [i+1, m])], F.sheet.month)}</select><span class="muted end" id="sc"></span></div>
+    <div class="table sheet"><table><thead id="sh"></thead><tbody id="sb"></tbody><tfoot id="sf"></tfoot></table></div>`,
+  update() {
+    const f = F.sheet, list = rows('records').filter(r => inYear(r, f.year) && inMonth(r, f.month) && matches(f.q, r.business, r.client, r.supervisor, r.team, r.remarks)), t = total(list);
+    $('#syear').innerHTML = options(years(), f.year);
+    $('#sc').textContent = `${plural(list.length, 'row')} · click a cell to edit`;
+    $('#sh').outerHTML = th(['Business name / income source','Client name','Date','Supervisor','Team','Progress','Payment status','>Revenue','>Cost',`>${allocLabel(list)}`,'>Referral payment','Referral status','>Actions']).replace('<thead>', '<thead id="sh">');
+    const cell = (r, field, html, cls = '') => `<button class="cell ${cls}" data-act="cell" data-id="${esc(r.id)}" data-f="${field}" data-key="${esc(r.id)}-${field}">${html}</button>`;
+    paint('#sb', list.map(r => { const c = calc(r); return `<tr><td>${cell(r,'business', esc(r.business) || '—')}</td><td>${cell(r,'client', esc(r.client) || '—')}</td><td>${cell(r,'date', fdate(r.date))}</td><td>${cell(r,'supervisor', esc(r.supervisor) || '—')}</td><td>${cell(r,'team', esc(r.team) || '—')}</td>
+      <td>${cell(r,'progress', esc(r.progress || 'Pending'), 'pill ' + esc((r.progress || 'Pending').replace(' ','')))}</td><td>${cell(r,'paymentStatus', esc(r.paymentStatus || 'Unpaid'), 'pill ' + esc(r.paymentStatus || 'Unpaid'))}</td>
+      <td class="r">${cell(r,'revenue', peso(c.rev))}</td><td class="r muted">${cell(r,'cost', peso(c.cost))}</td><td class="r blue">${peso(c.alloc)}</td><td class="r">${peso(c.ref)}</td>
+      <td>${cell(r,'referralStatus', esc(r.referralStatus || 'Pending'), 'pill ' + esc(r.referralStatus || 'Pending'))}</td><td class="r">${rowBtns('records', r.id, r.client)}</td></tr>`; }).join('')
+      || emptyRow(13, 'No records here', 'Add a record, or pick another year or month.'));
+    $('#sf').innerHTML = `<tr><td colspan="7">Totals · ${plural(list.length, 'row')}</td><td class="r">${peso(t.rev)}</td><td class="r">${peso(t.cost)}</td><td class="r blue">${peso(t.alloc)}</td><td class="r">${peso(t.ref)}</td><td colspan="2" class="muted">${peso(t.pending)} pending</td></tr>`;
+  }
+};
+
+const CHOICES = {progress:['Pending','In Progress','For Review','Completed'], paymentStatus:['Unpaid','Partial','Paid'], referralStatus:['Pending','Paid'], team:[['','No team'],'Documents','Arts & Design','Technical']};
+let editing = false;
+/* Supervisors who handle this business; everyone if nobody is assigned to it yet. */
+function supOptions(business, current) {
+  const b = bizByName(business || ''), all = rows('supervisors');
+  const handlers = all.filter(x => (b && String(x.businessIds || '').split(',').includes(b.id)) || S.records.some(r => r.business === business && r.supervisor === x.name));
+  const names = (handlers.length ? handlers : all).map(x => x.name);
+  if (current && !names.includes(current)) names.push(current);
+  return [['', 'No supervisor'], ...names];
+}
+function editCell(btn) {
+  const {id, f} = btn.dataset, r = find('records', id); if (!r || editing) return;
+  editing = true;
+  const sel = f === 'supervisor' ? supOptions(r.business, r.supervisor) : CHOICES[f] || null, el = document.createElement(sel ? 'select' : 'input');
+  el.className = 'field'; el.setAttribute('aria-label', f);
+  const old = String(r[f] ?? (CHOICES[f] && f !== 'team' ? sel[0] : ''));
+  if (sel) el.innerHTML = options(sel, old);
+  else {
+    el.type = f === 'date' ? 'date' : (f === 'revenue' || f === 'cost') ? 'number' : 'text';
+    if (el.type === 'number') { el.min = 0; el.step = 'any'; }
+    el.value = old;
+    if (f === 'business') el.setAttribute('list', 'dl-biz');
+    if (f === 'supervisor') el.setAttribute('list', 'dl-sup');
+  }
+  btn.replaceWith(el);
+  el.insertAdjacentHTML('afterend', datalists());
+  el.focus(); if (el.select) el.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true; editing = false;
+    let v = el.value.trim();
+    if (el.type === 'number') v = Math.max(num(v), 0);
+    if (save && String(v) !== old && !(f === 'date' && !v)) patch('records', id, {[f]: v, ...(f === 'business' ? ratesFor(v) : {})});
+    refresh();
+  };
+  el.addEventListener('blur', () => finish(true));
+  if (sel) el.addEventListener('change', () => finish(true));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+}
+const datalists = () => `<datalist id="dl-biz">${S.businesses.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="dl-sup">${[...new Set([...S.supervisors.map(s => s.name), ...S.records.map(r => r.supervisor)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+
+/* ---------- invoices ---------- */
+function money(inv) {
+  const sub = r2((inv.items || []).reduce((a, i) => a + num(i.qty) * num(i.price), 0));
+  const disc = Math.min(num(inv.discount), sub), tax = r2((sub - disc) * num(inv.taxRate) / 100), tot = r2(sub - disc + tax), paid = num(inv.paid);
+  return {sub, disc, tax, tot, paid, bal: Math.max(r2(tot - paid), 0), status: tot > 0 && paid >= tot ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid'};
+}
+views.invoices = {
+  nav:['Invoices','invoices'],
+  mount: () => head('Receipts &amp; payments', 'Invoices', 'Build a client invoice, record the payment received, and track the balance due.', addBtn('add-invoice', 'New invoice'))
+    + `<div class="stats" id="is"></div><div class="toolbar">${searchBox('iq', 'Search invoice, client or business', F.inv.q)}<span class="muted end" id="ic"></span></div>
+    <div class="table"><table>${th(['Invoice','Client','Business','Date','Due','>Total','>Paid','>Balance','Status','>Actions'])}<tbody id="ib"></tbody></table></div>`,
+  update() {
+    const all = rows('invoices'), ms = all.map(money), add = k => ms.reduce((a, m) => r2(a + m[k]), 0);
+    paint('#is', stat('Total invoiced', peso(add('tot')), plural(all.length, 'invoice'), 'invoices') + stat('Amount received', peso(add('paid')), 'Payments recorded', 'money', 'green')
+      + stat('Balance due', peso(add('bal')), 'Still to collect', 'clock') + stat('Fully paid', ms.filter(m => m.status === 'Paid').length, 'Invoices settled', 'check', 'green'));
+    const list = all.filter(i => matches(F.inv.q, i.number, i.client, i.business));
+    $('#ic').textContent = plural(list.length, 'invoice');
+    paint('#ib', list.map(i => { const m = money(i); return `<tr><td><b style="font-weight:500">${esc(i.number)}</b></td><td>${esc(i.client)}</td><td class="muted">${esc(i.business) || '—'}</td><td class="muted">${fdate(i.date)}</td><td class="muted">${fdate(i.due)}</td>
+      <td class="r">${peso(m.tot)}</td><td class="r">${peso(m.paid)}</td><td class="r">${peso(m.bal)}</td><td><span class="pill ${m.status}">${m.status}</span></td><td class="r"><button class="btn" data-receipt="${esc(i.id)}">Receipt</button>${rowBtns('invoices', i.id, i.number)}</td></tr>`; }).join('')
+      || emptyRow(10, all.length ? 'Nothing matches' : 'No invoices yet', all.length ? 'Try another search.' : 'Create your first invoice with New invoice.'));
+  }
+};
+
+/* ---------- supervisors & businesses ---------- */
+views.supervisors = {
+  nav:['Supervisors','user'],
+  mount: () => head('Team &amp; commissions', 'Supervisors', 'Add supervisors, assign them to clients through the spreadsheet, and settle their referral payments.', addBtn('add-supervisor', 'Add supervisor'))
+    + `<div class="stats" id="vs"></div><div class="table" style="margin-bottom:24px"><table>${th(['Supervisor','Businesses managed','Contact','Clients','>Revenue managed','>Referral owed','>Referral paid','Status','>Actions'])}<tbody id="vb"></tbody></table></div>
+    <div class="table"><div class="panelhead" style="display:block"><h3>Supervisor referral payments</h3><p class="muted">Set a payment to Paid once the referral share has been released.</p></div><table>${th(['Supervisor','Client','Business','Date','>Referral','Status'])}<tbody id="vp"></tbody></table></div>`,
+  update() {
+    const all = rows('records'), t = total(all.filter(r => r.supervisor)), sups = rows('supervisors');
+    paint('#vs', stat('Supervisors', sups.length, `${sups.filter(s => s.status !== 'Inactive').length} active`, 'user') + stat('Revenue managed', peso(t.rev), 'Across assigned clients')
+      + stat('Referral owed', peso(t.pending), 'Pending payouts') + stat('Referral paid', peso(t.paid), 'Settled to date'));
+    paint('#vb', sups.map(s => { const mine = all.filter(r => r.supervisor === s.name), x = total(mine); const ids = String(s.businessIds || '').split(','), names = [...new Set([...rows('businesses').filter(b => ids.includes(b.id)).map(b => b.name), ...mine.map(r => r.business).filter(Boolean)])];
+      return `<tr><td><div style="display:flex;align-items:center;gap:14px">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b style="font:700 18px var(--display);white-space:nowrap">${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td><td class="r">${rowBtns('supervisors', s.id, s.name)}</td></tr>`; }).join('')
+      || emptyRow(9, 'No supervisors yet', 'Add your first supervisor to start assigning clients and tracking referrals.'));
+    paint('#vp', all.filter(r => calc(r).ref > 0).map(r => `<tr><td>${esc(r.supervisor)}</td><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.date)}</td><td class="r">${peso(calc(r).ref)}</td>
+      <td><select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select></td></tr>`).join('')
+      || emptyRow(6, 'No referral payments yet', 'Add revenue and a referral rate to a record to create one.'));
+  }
+};
+
+views.businesses = {
+  nav:['Businesses','store'],
+  mount: () => head('Income sources', 'Businesses', 'Save the business names that generate income, each with its own company reserve rate and supervisor referral rates.', addBtn('add-business', 'Add business'))
+    + `<div class="stats" id="bs"></div><div class="table"><table>${th(['Business name / income source','>Company reserve','>Referral','>Records','>Revenue','>Profit','>Actions'])}<tbody id="bb"></tbody></table></div>`,
+  update() {
+    const biz = rows('businesses'), avg = k => biz.length ? r2(biz.reduce((a, b) => a + num(b[k]), 0) / biz.length) : 0;
+    paint('#bs', stat('Saved businesses', biz.length, 'Available when recording a transaction', 'store') + stat('Total revenue', peso(total(S.records).rev), 'Across all income sources')
+      + stat('Average reserve rate', avg('allocation') + '%', 'Kept for company expenses') + stat('Average referral', avg('referral') + '%', 'Default supervisor share'));
+    paint('#bb', biz.map(b => { const mine = S.records.filter(r => r.business === b.name), x = total(mine); return `<tr><td><div style="display:flex;align-items:center;gap:10px">${bizImage(b.logo, 36)}<div><b style="font-weight:500">${esc(b.name)}</b>${b.email ? `<div class="muted">${esc(b.email)}</div>` : ''}</div></div></td><td class="r">${num(b.allocation)}%</td><td class="r">${num(b.referral)}%</td><td class="r muted">${mine.length}</td><td class="r">${peso(x.rev)}</td><td class="r pos">${peso(x.profit)}</td><td class="r">${rowBtns('businesses', b.id, b.name)}</td></tr>`; }).join('')
+      || emptyRow(7, 'No businesses yet', 'Add the first name that brings in income.'));
+  }
+};
+
+/* ---------- company logo ---------- */
+const company = () => {
+  let c = S.profile.find(x => x.id === 'company');
+  if (!c && !db) { try { c = JSON.parse(localStorage.getItem('dl-company')); } catch {} }
+  return {name: 'De Lafren', tagline: 'CORPORATION', logo: '', ...c};
+};
+let brandKey = '';
+function paintBrand() {
+  const c = company(), key = JSON.stringify([c.name, c.tagline, c.logo]); if (key === brandKey) return; brandKey = key;
+  $('#brand').innerHTML = `<span class="logo ${c.logo ? 'has' : ''}">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(initials(c.name).slice(0, 2) || 'DL')}</span><span><b>${esc(c.name)}</b><small>${esc(c.tagline)}</small></span>`;
+}
+function editBrand() {
+  const c = company();
+  openForm('Company logo', 'Shown at the top of every page and on the PDF reports.', [
+    {n:'logo', label:'Logo', type:'image', icon:'store', v:c.logo},
+    {n:'name', label:'Company name', v:c.name, req:true, full:true},
+    {n:'tagline', label:'Subtitle', v:c.tagline, ph:'e.g. CORPORATION', full:true},
+    {n:'telegram', label:'Telegram channel link', v:c.telegram, ph:'https://t.me/...', full:true}
+  ], v => {
+    if (!db ? false : !ready()) return toast('Still loading. Try again in a moment.');
+    if (v.logo.length > 230000) return toast('That image is too large. Try a simpler or smaller one.');
+    const data = {logo: v.logo, name: v.name, tagline: v.tagline, telegram: String(v.telegram || '').trim()};
+    if (db) return queue('profile/company', () => db.collection('profile').doc('company').set(data).then(() => toast('Logo saved.')));
+    S.profile = [...S.profile.filter(x => x.id !== 'company'), {...data, id: 'company'}];
+    try { localStorage.setItem('dl-company', JSON.stringify(data)); toast('Logo saved on this device.'); } catch { toast("This browser couldn't store the logo."); }
+    refresh();
+  });
+}
+const imgSize = src => new Promise(res => { const i = new Image(); i.onload = () => res({w: i.naturalWidth, h: i.naturalHeight}); i.onerror = () => res(null); i.src = src; });
+
+/* ---------- accounts & members (admin adds members; each email has its own profile) ---------- */
+const acctKey = e => String(e || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+const isAdmin = () => !!curEmail && curEmail.toLowerCase() === ADMIN_EMAIL;
+const ROLES = [['supervisor','Supervisor'],['head','Workforce Head'],['hr','HR Generalist'],['workforce','Workforce']];
+const rolesOf = a => a?.roles?.length ? a.roles : [a?.role || 'supervisor'];
+const roleNames = a => ROLES.filter(([k]) => rolesOf(a).includes(k)).map(([, l]) => l);
+const RANK = ['supervisor','hr','head','workforce']; /* highest position first */
+const ranked = a => { const keys = RANK.filter(k => rolesOf(a).includes(k)); return {keys, names: keys.map(k => ROLES.find(r => r[0] === k)[1])}; };
+const has = k => !isAdmin() && !!myAcct() && rolesOf(myAcct()).includes(k);
+const myAcct = () => isAdmin() ? {email: ADMIN_EMAIL, name: 'Dela Fren', role: 'admin'} : S.accounts.find(a => (a.email || '').toLowerCase() === String(curEmail || '').toLowerCase());
+const profKey = () => isAdmin() ? 'main' : 'u-' + acctKey(curEmail);
+const profStore = key => key === 'main' ? 'dl-profile' : 'dl-profile-' + key;
+function saveLocalAccounts() { if (!db) { try { localStorage.setItem('dl-accounts', JSON.stringify(S.accounts)); } catch {} } }
+function loadLocalAccounts() { try { S.accounts = JSON.parse(localStorage.getItem('dl-accounts')) || []; } catch { S.accounts = []; } }
+function addAccount(d) {
+  const id = acctKey(d.email), data = {...d, createdAt: Date.now()};
+  if (db) return queue('accounts/' + id, () => db.collection('accounts').doc(id).set(data));
+  S.accounts.push({...data, id}); saveLocalAccounts(); refresh();
+}
+function memberForm(a) {
+  if (!isAdmin()) return;
+  modal.className = '';
+  modal.innerHTML = `<form novalidate>${dhead(a ? 'Edit member' : 'New member', a ? 'Change their name, roles, team or skills.' : 'Then add the same email in Supabase (Authentication, Users) so they can sign in.')}
+    <div class="lerr" id="merr" role="alert" hidden></div>
+    <div class="grid2">${control({n:'name', label:'Name', v:a?.name, req:true})}${a ? `<div><span class="lbl">Email</span><div class="field" style="background:var(--soft);overflow-wrap:anywhere">${esc(a.email)}</div></div>` : control({n:'email', label:'Email', type:'email', req:true, ph:'name@example.com'})}<div class="full"><span class="lbl">Roles (tick all that apply)</span><div class="row">${ROLES.map(([k, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="roles" value="${k}" ${(a ? rolesOf(a) : ['supervisor']).includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>${control({n:'team', label:'Team (workforce)', opts:CHOICES.team, v:a?.team || ''})}<div class="full"><span class="lbl">Skills (workforce)</span><div class="row">${SKILLS.map(k => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="skill" value="${k}" ${(a?.skills || []).includes(k) ? 'checked' : ''}>${k}</label>`).join('')}</div></div></div>${actions('Save')}</form>`;
+  const f = $('form', modal), err = m => { const e = $('#merr', modal); e.textContent = m; e.hidden = !m; };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f)), name = String(v.name || '').trim();
+    if (!name) return err('Enter a name.');
+    const roles = new FormData(f).getAll('roles');
+    if (!roles.length) return err('Tick at least one role.');
+    if (a) {
+            patch('accounts', a.id, {name, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')}); modal.close(); toast('Member updated.'); return;
+    }
+    const email = String(v.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Enter a valid email address.');
+    if (email === ADMIN_EMAIL || S.accounts.some(x => (x.email || '').toLowerCase() === email)) return err('That email already has an account.');
+    if (!ready()) return err('Still loading. Try again in a moment.');
+    
+    addAccount({name, email, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')}); modal.close(); toast('Member added.');
+  };
+  modal.showModal();
+}
+views.members = {
+  nav:['Members','user'],
+  mount: () => head('Admin only', 'Members', 'Add members and give each one any mix of roles. Each signs in with their own email and has their own profile.', addBtn('add-member', 'Add member'))
+    + `<div class="table"><table>${th(['Member','Email','Role','Added','>Actions'])}<tbody id="mb"></tbody></table></div>`,
+  update() {
+    const pf = id => S.profile.find(x => x.id === id) || {};
+    const list = [{id:'', email:ADMIN_EMAIL, name:'Dela Fren', role:'admin', pid:'main'}, ...rows('accounts').map(a => ({...a, pid:'u-' + acctKey(a.email)}))];
+    paint('#mb', list.map(a => { const p = pf(a.pid), nm = p.name || a.name, adm = a.role === 'admin';
+      return `<tr><td><div style="display:flex;align-items:center;gap:12px">${avatar({name: nm, photo: p.photo}, 40)}<b style="font-weight:500">${esc(nm)}</b></div></td><td class="muted" style="overflow-wrap:anywhere">${esc(a.email)}</td><td><div class="row" style="flex-wrap:nowrap">${(adm ? ['Admin'] : roleNames(a)).map(n => `<span class="pill ${adm ? 'Admin' : 'Active'}">${n}</span>`).join('')}</div></td><td class="muted">${a.createdAt ? fdate(new Date(a.createdAt).toISOString().slice(0, 10)) : '—'}</td><td class="r">${adm ? '<span class="muted">Owner</span>' : rowBtns('accounts', a.id, nm)}</td></tr>`; }).join(''));
+  }
+};
+
+/* ---------- profile ---------- */
+const PF = [['name','Name','text'],['role','Position','text'],['email','Email','email'],['phone','Phone','tel'],['address','Address','text'],['about','About','area']];
+let draft = null; /* unsaved edits on the Profile page */
+const profile = () => {
+  const key = profKey();
+  let p = S.profile.find(x => x.id === key);
+  if (!p && !db) { try { p = JSON.parse(localStorage.getItem(profStore(key))); } catch {} }
+  const base = isAdmin() ? {name:'Dela Fren', role:'CEO'} : {name: myAcct()?.name || '', role: ranked(myAcct()).names[0] || ''};
+  return {...base, ...p, ...(isAdmin() ? {} : {role: base.role}), email: curEmail || ''};
+};
+const initials = n => String(n || '').trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+const avatar = (p, size) => p.photo ? `<img src="${esc(p.photo)}" alt="" width="${size}" height="${size}" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:${size}px;height:${size}px">${esc(initials(p.name))}</span>`;
+function paintMe() { const p = profile(); $('#me').innerHTML = `${avatar(p, 34)}<span>${esc([p.name, p.role].filter(Boolean).join(' '))}</span>`; }
+function saveProfile() {
+  const {id, ...data} = draft; draft = null; const key = profKey();
+  if (db) queue('profile/' + key, () => db.collection('profile').doc(key).set(data).then(() => toast('Profile saved.')));
+  else {
+    S.profile = [...S.profile.filter(x => x.id !== key), {...data, id:key}];
+    try { localStorage.setItem(profStore(key), JSON.stringify(data)); toast('Profile saved on this device.'); }
+    catch { toast("This browser couldn't store your profile."); }
+    refresh();
+  }
+}
+function showPhoto() { $('#pp').innerHTML = avatar(draft || profile(), 112); }
+function loadPhoto(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const c = document.createElement('canvas'), side = Math.min(img.width, img.height); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+    g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+    draft = {...(draft || profile()), photo: c.toDataURL('image/jpeg', .85)}; URL.revokeObjectURL(url); showPhoto();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("That file couldn't be read as a picture. Try a JPG or PNG."); };
+  img.src = url;
+}
+views.profile = {
+  nav:['Profile','user'],
+  mount() {
+    draft = null;
+    return head('Account', 'Profile', 'Your photo and details, shown at the top of the console.', '<button type="button" class="btn" data-act="password">Change password</button>')
+      + `<form class="card" id="pf" style="max-width:720px"><div class="row" style="align-items:center;gap:16px"><span id="pp"></span><label class="btn">Choose photo<input type="file" id="pfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" id="prm">Remove photo</button></div>
+      <div class="grid2">${PF.map(([n,l,t]) => `<div class="${t === 'area' ? 'full' : ''}"><label class="lbl" for="p-${n}">${l}</label>${t === 'area' ? `<textarea class="field" rows="3" id="p-${n}" name="${n}"></textarea>` : `<input class="field" type="${t}" id="p-${n}" name="${n}">`}</div>`).join('')}</div>
+      <div class="actions"><button class="btn primary" ${ready() ? '' : 'disabled'}>Save profile</button></div></form>`;
+  },
+  update() {
+    $('#pf button.primary').disabled = !ready();
+    $('#p-email').readOnly = true;
+    if (draft) return;
+    const p = profile(); for (const [n] of PF) $('#p-' + n).value = p[n] || ''; $('#p-role').readOnly = !isAdmin();
+    showPhoto();
+  }
+};
+$('#view').addEventListener('input', e => { if (e.target.closest('#pf') && e.target.id !== 'pfile') draft = {...(draft || profile()), [e.target.name]: e.target.value}; });
+$('#view').addEventListener('change', e => { if (e.target.id === 'pfile' && e.target.files[0]) { loadPhoto(e.target.files[0]); e.target.value = ''; } });
+$('#view').addEventListener('click', e => { if (e.target.closest('#prm')) { draft = {...(draft || profile()), photo:''}; showPhoto(); } });
+$('#view').addEventListener('submit', e => { if (e.target.id !== 'pf') return; e.preventDefault(); if (!ready()) return; draft = draft || profile(); saveProfile(); });
+
+/* ---------- workforce ---------- */
+/* These screens never read revenue, profit or reserve. "Commission" is the task's cost. */
+F.work = {team:''};
+F.dash = {q:'', month:'', open:''};
+const workers = () => rows('accounts').filter(a => rolesOf(a).includes('workforce'));
+const takenBy = r => r.worker ? workers().find(a => a.email.toLowerCase() === String(r.worker).toLowerCase()) : null;
+const mine = () => S.records.filter(r => String(r.worker || '').toLowerCase() === curEmail);
+const commission = r => num(r.cost) > 0 ? peso(num(r.cost)) : 'To be set';
+const byDeadline = (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999');
+const TEAMS = ['Documents', 'Arts & Design', 'Technical'];
+const SKILLS = ['Video editing', 'Layout', 'Graphic design', 'Writing', 'Technical'];
+const TASK_LIMIT = 3;
+const working = r => !['For Review', 'Completed'].includes(r.progress);
+const hasBrief = r => !!String(r.brief || '').trim() && num(r.cost) > 0;
+const link = (u, label) => /^https?:\/\/\S+$/i.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${label}</a>` : '';
+const earnedOn = r => r.approvedAt || r.deadline || r.date || '';
+const total_ = l => peso(l.reduce((a, r) => r2(a + num(r.cost)), 0));
+const details = r => `${r.worker && company().telegram ? `<p>${link(company().telegram, 'Task details on Telegram')}</p>` : ''}${r.brief ? `<p style="white-space:pre-wrap">${esc(r.brief)}</p>` : ''}${r.format ? `<p class="muted">Format: ${esc(r.format)}</p>` : ''}${link(r.reference, 'Open reference')}${r.revision && r.progress !== 'Completed' ? `<p class="revnote"><b>Revision:</b> ${esc(r.revision)}</p>` : ''}`;
+const workBtns = r => { const st = r.progress || 'Pending', k = esc(r.id);
+  if (st === 'Completed') return `<span class="pill Completed">Approved</span>`;
+  if (st === 'For Review') return `<span class="pill ForReview">Waiting for approval</span> ${link(r.submission, 'View my work')}`;
+  return `<div class="row">${st === 'Pending' ? `<button class="btn" data-act="start" data-id="${k}" data-key="s${k}">Start</button>` : ''}<button class="btn primary" data-act="submit-work" data-id="${k}" data-key="u${k}">Submit work</button><button class="btn" data-act="release" data-id="${k}" data-key="x${k}">Give back</button></div>`; };
+views.wait = { mount: () => '<p class="muted">Loading your account…</p>', update() {} };
+
+views.mydash = {
+  nav:['Dashboard','home'],
+  mount: () => `<div class="topbar">${searchBox('dq', 'Search my tasks', F.dash.q)}<a href="#profile" id="dav" aria-label="My profile"></a></div>
+    <h1 class="dtitle" id="dhi"></h1><div class="kpis" id="dstats"></div>
+    <div class="dgrid">
+      <div class="dcol" id="dpages"></div>
+      <div class="dcol"><section class="card"><h3>My Tasks <span class="muted" id="dn"></span></h3><div id="dtasks"></div></section><section class="card"><h3>Notifications</h3><div id="dnotes"></div></section></div>
+      <div class="dcol"><section class="card" id="dcal"></section><section class="card"><h3>My team</h3><div id="dmates"></div></section></div>
+    </div>`,
+  update() {
+    const me = myAcct() || {}, p = profile(), list = mine(), done = list.filter(r => r.progress === 'Completed'), active = list.filter(r => r.progress !== 'Completed').sort(byDeadline);
+    paint('#dav', avatar(p, 44));
+    $('#dhi').textContent = `Hi, ${String(p.name || '').split(' ')[0]}!`;
+    const kpi = (l, v, n) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div><span class="muted">${n}</span></div>`;
+    paint('#dstats', kpi('Tasks taken', list.length, `${active.length} active · ${done.length} completed`) + kpi('Total earnings', total_(done), 'From approved tasks')
+      + kpi('Paid', total_(done.filter(r => r.paidOn)), `${total_(done.filter(r => !r.paidOn))} unpaid`) + kpi('Not yet approved', total_(active), 'Commission on active tasks'));
+
+    const rank = {Low:1, Medium:2, High:3};
+    paint('#dpages', [...new Set(list.map(r => r.business || 'No page'))].map(name => {
+      const l = list.filter(r => (r.business || 'No page') === name), n = l.filter(r => r.progress === 'Completed').length, open = l.filter(r => r.progress !== 'Completed').sort(byDeadline);
+      const pr = (open.length ? open : l).map(r => r.priority || 'Medium').sort((a, b) => rank[b] - rank[a])[0], due = open.find(r => r.deadline);
+      const sups = [...new Set(l.map(r => r.supervisor).filter(Boolean))];
+      return `<section class="card pcard"><div class="row" style="flex-wrap:nowrap">${bizImage(bizByName(name)?.logo, 44)}<div><h3>${esc(name)}</h3><span class="muted">${esc(sups.join(', ') || 'No supervisor')}</span></div></div>
+        <div class="row" style="justify-content:space-between"><span class="tag ${open.length ? 'amber' : 'green'}">${open.length ? 'In progress' : 'Completed'}</span><span class="tag line ${esc(pr)}">${esc(pr)}</span></div>
+        <p>Task done: <b>${n}</b> / ${l.length}</p><div class="pbar"><u style="width:${Math.round(n / l.length * 100)}%"></u></div>
+        <div class="row">${[...new Set(l.map(r => r.team).filter(Boolean))].map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        ${due ? `<span class="tag red" style="align-self:flex-start">Due date: ${fdate(due.deadline)}</span>` : ''}</section>`; }).join('')
+      || `<section class="card"><p class="muted">${ready() ? 'No pages yet. <a href="#available">Find a task</a> to start.' : 'Loading…'}</p></section>`);
+
+    const shown = [...active, ...done].filter(r => matches(F.dash.q, r.client, r.business, r.brief));
+    $('#dn').textContent = `(${shown.length})`;
+    paint('#dtasks', shown.map((r, i) => { const fin = r.progress === 'Completed', on = F.dash.open === r.id;
+      return `<div class="nrow ${fin ? 'fin' : ''}"><button type="button" data-act="row" data-id="${esc(r.id)}" data-key="n${esc(r.id)}" aria-expanded="${on}"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="nm">${esc(r.client)}</span>${icon('check')}</button>
+      ${on ? `<div class="nmore"><p class="muted">${esc(r.business)} · ${esc(dueInfo(r).txt)} · ${commission(r)}</p><p class="muted">Supervisor: ${esc(r.supervisor) || 'Not assigned'} · ${esc(r.progress || 'Pending')}</p>${details(r)}${workBtns(r)}</div>` : ''}</div>`; }).join('')
+      || `<p class="muted">${F.dash.q ? 'Nothing matches.' : 'No tasks yet.'}</p>`);
+
+    const notes = [
+      ...active.filter(r => r.revision && working(r)).map(r => ['Revision requested', r, r.revision]),
+      ...active.filter(r => working(r) && r.deadline && r.deadline <= addDays(today(), 2)).map(r => ['Upcoming deadline', r, dueInfo(r).txt]),
+      ...done.filter(r => r.paidOn).sort((a, b) => b.paidOn.localeCompare(a.paidOn)).slice(0, 3).map(r => ['Commission paid', r, `${commission(r)} on ${fdate(r.paidOn)}`]),
+      ...done.filter(r => !r.paidOn).map(r => ['Work approved', r, `${commission(r)} waiting for payout`])];
+    paint('#dnotes', notes.map(([t, r, x]) => `<div class="note2"><b>${t}</b><span>${esc(r.client)}</span><p class="muted">${esc(x)}</p></div>`).join('') || '<p class="muted">You are all caught up.</p>');
+
+    const m = F.dash.month || today().slice(0, 7), first = m + '-01', y = +m.slice(0, 4), mo = +m.slice(5), start = addDays(first, -new Date(first + 'T00:00:00Z').getUTCDay());
+    const last = `${m}-${pad2(new Date(y, mo, 0).getDate())}`, cells = [];
+    for (let d = start; d <= last || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+    paint('#dcal', `<div class="row" style="justify-content:space-between"><h3>${MONTHS[mo - 1].slice(0, 3)} ${y}</h3><div class="row"><button class="round" data-act="mcal" data-v="-1" data-key="mp" aria-label="Previous month">‹</button><button class="round" data-act="mcal" data-v="1" data-key="mn" aria-label="Next month">›</button></div></div>
+      <div class="mcal">${['SUN','MON','TUE','WED','THU','FRI','SAT'].map(w => `<b>${w}</b>`).join('')}${cells.map(d => { const due = list.filter(r => r.deadline === d && r.progress !== 'Completed');
+        return `<span class="${d.slice(0, 7) !== m ? 'dim' : ''} ${d === today() ? 'now' : ''} ${due.length ? 'has' : ''}" ${due.length ? `title="${esc(due.map(r => r.client).join(', '))} due"` : ''}>${+d.slice(8)}</span>`; }).join('')}</div>`);
+
+    const mates = workers().filter(a => me.team && a.team === me.team && a.id !== me.id);
+    paint('#dmates', !me.team ? '<p class="muted">The admin has not put you in a team yet.</p>' : `<p class="muted">${esc(me.team)}</p>` + (mates.map(a => `<div class="person">${avatar({name: a.name, photo: S.profile.find(x => x.id === 'u-' + acctKey(a.email))?.photo}, 44)}<div><b>${esc(a.name)}</b><span class="muted">${esc((a.skills || []).join(', ') || 'Workforce')}</span></div></div>`).join('') || '<p class="muted">No teammates here yet.</p>'));
+  }
+};
+
+const openChip = r => `<div class="cev" data-team="${esc(r.team || '')}" data-act="av-day" data-v="${esc(r.deadline || '')}" data-key="av${esc(r.id)}" role="button" tabindex="0" title="${esc(r.client)} · ${commission(r)}"><b>${commission(r)}</b><span>${esc(r.client)}</span></div>`;
+const asked = r => Array.isArray(r.requests) ? r.requests : [];
+const canAccept = () => isAdmin() || has('supervisor') || has('hr');
+const counts = () => ({
+  requests: S.records.filter(r => !takenBy(r) && working(r)).flatMap(r => asked(r)).filter(e => workers().some(a => a.email.toLowerCase() === e)).length,
+  review: S.records.filter(r => r.progress === 'For Review').length,
+  overdue: S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline < today()).length,
+  unpaid: S.records.filter(r => r.progress === 'Completed' && takenBy(r) && !r.paidOn).length
+});
+function paintCounts() {
+  const c = counts();
+  for (const k of ['requests','review']) {
+    const a = $(`#nav a[href="#${k}"]`); if (!a) continue;
+    let b = a.querySelector('.ncount'); if (!b) a.appendChild(b = Object.assign(document.createElement('span'), {className: 'ncount'}));
+    b.textContent = c[k]; b.hidden = !c[k];
+  }
+}
+function csv(col) {
+  const list = rows(col), keys = [...new Set(list.flatMap(x => Object.keys(x)))];
+  const cell = v => { let t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  return '\ufeff' + [keys, ...list.map(x => keys.map(k => x[k]))].map(r => r.map(cell).join(',')).join('\r\n');
+}
+async function backup(col) {
+  if (!isAdmin()) return;
+  if (!rows(col).length) return toast('Nothing to back up yet.');
+  const filename = `de-lafren-${col}-${today()}.csv`, blob = new Blob([csv(col)], {type: 'text/csv'});
+  try {
+    if (dl) await dl.save({filename, data: blob});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    toast('Backup saved.');
+  } catch { toast("The backup wasn't saved."); }
+}
+async function changePassword() {
+  noteForm('Change password', 'At least 8 characters. Do not reuse a password from another site.', '<input class="field" id="nf" type="password" autocomplete="new-password" minlength="8" style="width:100%" required>', 'New password', v => {
+    if (v.length < 8) { toast('Use at least 8 characters.'); return false; }
+    sb.auth.updateUser({password: v}).then(({error}) => toast(error ? error.message : 'Password changed.'));
+  });
+}
+views.history = {
+  nav:['History','clock'],
+  mount: () => head('Admin only', 'History', 'Who added, changed or deleted something, newest first.') + `<div class="table"><table>${th(['When','Who','Action','Item'])}<tbody id="hb"></tbody></table></div>`,
+  update() {
+    paint('#hb', [...S.history].sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 200).map(h => `<tr><td class="muted">${new Date(num(h.createdAt)).toLocaleString()}</td><td>${esc(h.by)}</td><td class="wide">${esc(h.what)}</td><td>${esc(h.item)}</td></tr>`).join('') || emptyRow(4, 'No changes yet', 'They appear here as people work.'));
+  }
+};
+views.requests = {
+  nav:['Requests','tasks'],
+  mount: () => head('Workforce', 'Task requests', 'Accept one person for each task. Send the details in the Telegram channel.') + '<div class="wgrid" id="rq"></div>',
+  update() {
+    const list = S.records.filter(r => !takenBy(r) && working(r)).flatMap(r => asked(r).map(e => ({r, e, a: workers().find(a => a.email.toLowerCase() === e)}))).filter(x => x.a).sort((x, y) => byDeadline(x.r, y.r));
+    paint('#rq', list.map(({r, e, a}) => `<article class="card wcard"><h3>${esc(r.client)}</h3><p class="muted">${esc(r.business)} · ${commission(r)}${r.deadline ? ' · ' + fdate(r.deadline) : ''}</p><p>Requested by <b>${esc(a.name)}</b></p><div class="row"><button class="btn primary" data-act="accept" data-id="${esc(r.id)}" data-v="${esc(e)}" data-key="ac${esc(r.id + e)}">Accept</button><button class="btn" data-act="decline" data-id="${esc(r.id)}" data-v="${esc(e)}" data-key="de${esc(r.id + e)}">Decline</button></div></article>`).join('') || '<p class="muted">No requests waiting.</p>');
+  }
+};
+views.available = {
+  nav:['Available Tasks','tasks'],
+  mount: () => head('Workforce', 'Available tasks', 'Request the work you want. Task details are posted in the Telegram channel.')
+    + `<div class="toolbar"><select class="field" id="wteam" aria-label="Team" style="min-width:200px"></select><div class="seg" id="wmode"></div><span class="muted end" id="wc"></span></div><div id="wl"></div>
+    <div class="sectionhead" style="margin-top:36px"><div><h2>Earning pages</h2><p class="muted">Pages bringing in work, and who supervises them.</p></div></div><div class="table"><table>${th(['Page','Supervisor','>Open tasks'])}<tbody id="wp"></tbody></table></div>`,
+  update() {
+    const open = S.records.filter(r => working(r) && !takenBy(r));
+    $('#wteam').innerHTML = options([['', 'All teams'], ...TEAMS], F.work.team);
+    const list = open.filter(r => !F.work.team || r.team === F.work.team).sort(byDeadline);
+    $('#wc').textContent = ready() ? plural(list.length, 'open task') : '';
+    const full = mine().filter(working).length >= TASK_LIMIT;
+    const mode = F.work.mode || 'schedule';
+    paint('#wmode', [['schedule', 'Schedule'], ['calendar', 'Calendar']].map(([k, l]) => `<button data-act="wmode" data-v="${k}" data-key="w${k}" aria-pressed="${mode === k}">${l}</button>`).join(''));
+    paint('#wl', mode === 'calendar' ? calendarHTML(list, F.work.cal ||= {view:'month', anchor:today()}, openChip) : scheduleHTML(list, r => schedCard(r, `<p class="scost">${commission(r)}</p>${(r.declined || []).includes(curEmail) ? '<p class="revnote">Your request was declined.</p>' : ''}`,
+      `<button class="btn primary" data-act="take" data-id="${esc(r.id)}" data-key="t${esc(r.id)}" ${asked(r).includes(curEmail) || full ? 'disabled' : ''}>${asked(r).includes(curEmail) ? 'Requested' : full ? `Limit of ${TASK_LIMIT} reached` : (r.declined || []).includes(curEmail) ? 'Request again' : 'Request'}</button>`)));
+    const pages = [...new Set(S.records.filter(r => num(r.revenue) > 0 && r.business).map(r => r.business))].sort();
+    paint('#wp', pages.map(p => `<tr><td><b style="font-weight:500">${esc(p)}</b></td><td class="muted">${esc([...new Set(S.records.filter(r => r.business === p).map(r => r.supervisor).filter(Boolean))].join(', ')) || 'Not assigned'}</td><td class="r">${open.filter(r => r.business === p).length}</td></tr>`).join('') || emptyRow(3, 'No earning pages yet', 'They appear once a page has paid work.'));
+  }
+};
+
+views.mysheet = {
+  nav:['My Sheet','sheet'],
+  mount: () => head('Workforce', 'My sheet', 'Your tasks, deadlines, commission and monthly earnings.')
+    + `<div class="table"><table>${th(['Task','Page','Supervisor','Team','Deadline','Status','>Commission','Payout','>Actions'])}<tbody id="ms"></tbody></table></div>
+    <div class="sectionhead" style="margin-top:32px"><h2>Monthly earnings</h2></div><div class="table"><table>${th(['Month','>Tasks','>Earned','>Paid','>Unpaid'])}<tbody id="mh"></tbody></table></div>`,
+  update() {
+    const list = mine().sort(byDeadline);
+    paint('#ms', list.map(r => { const d = dueInfo(r), st = r.progress || 'Pending'; return `<tr><td><b style="font-weight:500">${esc(r.client)}</b></td><td class="muted">${esc(r.business)}</td><td class="muted">${esc(r.supervisor) || '—'}</td><td class="muted">${esc(r.team) || '—'}</td><td class="kdue ${d.cls}">${esc(d.txt)}</td>
+      <td><span class="pill ${esc(st.replace(' ', ''))}">${esc(st)}</span></td><td class="r">${commission(r)}</td><td class="muted">${st !== 'Completed' ? '—' : r.paidOn ? `Paid ${fdate(r.paidOn)}` : 'Unpaid'}</td><td class="r">${workBtns(r)}</td></tr>`; }).join('')
+      || emptyRow(9, 'Nothing taken yet', 'Take a task from Available Tasks and it shows up here.'));
+    const done = list.filter(r => r.progress === 'Completed'), months = [...new Set(done.map(r => earnedOn(r).slice(0, 7)))].sort().reverse();
+    paint('#mh', months.map(m => { const l = done.filter(r => earnedOn(r).slice(0, 7) === m); return `<tr><td>${m ? `${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}` : 'No date'}</td><td class="r">${l.length}</td><td class="r">${total_(l)}</td><td class="r">${total_(l.filter(r => r.paidOn))}</td><td class="r">${total_(l.filter(r => !r.paidOn))}</td></tr>`; }).join('') || emptyRow(5, 'No earnings yet', 'Approved tasks show up here.'));
+  }
+};
+
+views.review = {
+  nav:['Review','check'],
+  mount: () => head('Workforce', 'Review &amp; payouts', 'Approve submitted work or send it back. Only approved tasks count as earnings.')
+    + `<div class="wgrid" id="rv"></div><div class="sectionhead" style="margin-top:32px"><div><h2>Commission payouts</h2><p class="muted">${isAdmin() ? 'Mark a commission paid once you release it.' : 'Only the admin can mark a commission paid.'}</p></div></div><div class="table"><table>${th(['Worker','Task','Approved','>Commission','>Payout'])}<tbody id="po"></tbody></table></div>`,
+  update() {
+    const wait = S.records.filter(r => r.progress === 'For Review').sort(byDeadline), who = r => takenBy(r)?.name || '—';
+    paint('#rv', wait.map(r => `<article class="card wcard"><h3>${esc(r.client)}</h3><p class="muted">${esc(who(r))} · ${esc(r.business)} · ${commission(r)}</p>${details(r)}${link(r.submission, 'Open submitted work') || '<p class="muted">No link attached.</p>'}
+      <div class="row"><button class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="a${esc(r.id)}">Approve</button><button class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="b${esc(r.id)}">Send back</button></div></article>`).join('') || `<p class="muted">${ready() ? 'Nothing is waiting for review.' : 'Loading…'}</p>`);
+    const done = S.records.filter(r => r.progress === 'Completed' && takenBy(r)).sort((a, b) => (a.paidOn ? 1 : 0) - (b.paidOn ? 1 : 0) || earnedOn(b).localeCompare(earnedOn(a)));
+    paint('#po', done.map(r => `<tr><td>${esc(who(r))}</td><td class="muted">${esc(r.client)}</td><td class="muted">${fdate(earnedOn(r))}</td><td class="r">${commission(r)}</td><td class="r">${r.paidOn ? `<span class="pill Paid">Paid ${fdate(r.paidOn)}</span>` : isAdmin() ? `<button class="btn" data-act="pay" data-id="${esc(r.id)}" data-key="p${esc(r.id)}">Mark paid</button>` : '<span class="pill Unpaid">Unpaid</span>'}</td></tr>`).join('') || emptyRow(5, 'No payouts yet', 'Approved workforce tasks show up here.'));
+  }
+};
+
+views.workload = {
+  nav:['Workforce','users'],
+  mount: () => head('Workforce Head', 'Workforce overview', 'Who is working on what, and which tasks are still open.') + '<div class="kpis" id="wk"></div><div class="table"><table>' + th(['Member','Team','>Active','>For review','>Approved','Next deadline']) + '<tbody id="wkb"></tbody></table></div>',
+  update() {
+    const open = S.records.filter(r => working(r) && !takenBy(r));
+    const kpi = (l, v) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div></div>`;
+    paint('#wk', kpi('Members', workers().length) + kpi('Open tasks', open.length) + kpi('For review', S.records.filter(r => r.progress === 'For Review').length) + kpi('Overdue', S.records.filter(r => r.deadline && r.deadline < today() && r.progress !== 'Completed').length));
+    paint('#wkb', workers().map(a => { const l = S.records.filter(r => takenBy(r)?.id === a.id), act = l.filter(working).sort(byDeadline);
+      return `<tr><td>${esc(a.name)}</td><td class="muted">${esc(a.team) || '—'}</td><td class="r">${act.length}</td><td class="r">${l.filter(r => r.progress === 'For Review').length}</td><td class="r">${l.filter(r => r.progress === 'Completed').length}</td><td class="muted">${fdate(act.find(r => r.deadline)?.deadline)}</td></tr>`; }).join('') || emptyRow(6, 'No workforce members yet', 'The admin adds them under Members.'));
+  }
+};
+
+views.people = {
+  nav:['People','user'],
+  mount: () => head('HR Generalist', 'People', 'Member directory with roles, teams and skills.') + '<div class="table"><table>' + th(['Name','Email','Roles','Team','Skills','Added']) + '<tbody id="pp2"></tbody></table></div>',
+  update() {
+    paint('#pp2', rows('accounts').map(a => `<tr><td>${esc(a.name)}</td><td class="muted">${esc(a.email)}</td><td>${esc(roleNames(a).join(', '))}</td><td class="muted">${esc(a.team) || '—'}</td><td class="muted">${esc((a.skills || []).join(', ')) || '—'}</td><td class="muted">${a.createdAt ? fdate(new Date(a.createdAt).toISOString().slice(0, 10)) : '—'}</td></tr>`).join('') || emptyRow(6, 'No members yet', 'The admin adds them under Members.'));
+  }
+};
+
+views.org = {
+  nav:['Organization','users'],
+  mount: () => head('De Lafren', 'Organizational structure', 'Everyone in the company, with all the positions they hold.') + '<div id="org"></div>',
+  update() {
+    const acc = rows('accounts'), prof = id => S.profile.find(x => x.id === id) || {};
+    const card = (name, photo, lines) => `<article class="onode">${avatar({name, photo}, 46)}<b>${esc(name)}</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</article>`;
+    const people = acc.map(a => { const p = prof('u-' + acctKey(a.email)), r = ranked(a); return {name: p.name || a.name, photo: p.photo, rank: RANK.indexOf(rolesOf(a).find(k => k === r.keys[0])), lines: [r.names.join(', '), a.team].filter(Boolean)}; });
+    const known = new Set(people.map(x => String(x.name).trim().toLowerCase()).concat(acc.map(a => String(a.name).trim().toLowerCase())));
+    S.supervisors.filter(x => x.status !== 'Inactive' && !known.has(String(x.name).trim().toLowerCase())).forEach(x => people.push({name: x.name, rank: RANK.indexOf('supervisor'), lines: ['Supervisor']}));
+    people.sort((x, y) => x.rank - y.rank || String(x.name).localeCompare(String(y.name)));
+    const boss = prof('main');
+    const tiers = ['Supervisors','HR Generalist','Workforce Head','Workforce'].map((title, i) => { const g = people.filter(x => x.rank === i); return `<div class="ostem"></div><section class="otier"><h3>${title}</h3><div class="ogrid">${g.map(x => card(x.name, x.photo, x.lines)).join('') || '<p class="muted">Vacant</p>'}</div></section>`; }).join('');
+    paint('#org', `<div class="org"><div class="otop">${card(boss.name || 'Dela Fren', boss.photo, ['CEO'])}</div>${tiers}</div>`);
+  }
+};
+
+function noteForm(title, desc, field, label, save) {
+  modal.className = 'small';
+  modal.innerHTML = `<form>${dhead(title, desc)}<label class="lbl" for="nf">${label}</label>${field}${actions('Send')}</form>`;
+  $('form', modal).onsubmit = e => { e.preventDefault(); const v = $('#nf', modal).value.trim(); if (!v) return; if (save(v) !== false) modal.close(); };
+  modal.showModal();
+}
+
+views.team = {
+  nav:['Team','users'],
+  mount: () => head('People', 'Team', 'Supervisors and who belongs to each team.') + '<div class="wgrid" id="tm"></div>',
+  update() {
+    const person = (n, photo, sub) => `<div class="person">${avatar({name: n, photo}, 40)}<div><b>${esc(n)}</b><span class="muted">${esc(sub)}</span></div></div>`;
+    const prof = a => S.profile.find(x => x.id === 'u-' + acctKey(a.email)) || {};
+    const box = (title, people) => `<section class="card"><h3>${esc(title)}</h3>${people.join('') || '<p class="muted">No one yet.</p>'}</section>`;
+    const sups = new Map([...S.supervisors.filter(x => x.status !== 'Inactive').map(x => [x.name, x.photo]), ...rows('accounts').filter(a => rolesOf(a).includes('supervisor')).map(a => [prof(a).name || a.name, prof(a).photo])]);
+    const w = workers(), other = w.filter(a => !TEAMS.includes(a.team));
+    paint('#tm', box('Supervisors', [...sups].map(([n, ph]) => person(n, ph, 'Supervisor')))
+      + [...TEAMS, ...(other.length ? ['No team yet'] : [])].map(t => box(t, (TEAMS.includes(t) ? w.filter(a => a.team === t) : other).map(a => person(prof(a).name || a.name, prof(a).photo, 'Workforce')))).join(''));
+  }
+};
+
+views.suggestions = {
+  nav:['Website Ideas','edit'],
+  mount: () => head('This website', 'Website suggestions', !isAdmin() ? 'Tell the admin what to fix, change or add on this website.' : 'What the workforce wants changed on this website.')
+    + (!isAdmin() ? `<form class="card" id="sgf" style="max-width:720px;margin-bottom:24px"><label class="lbl" for="sgk">Type</label><select class="field" id="sgk" style="margin-bottom:14px"><option>New feature</option><option>Design change</option><option>Something is broken</option><option>Other</option></select><label class="lbl" for="sgt">What should change on the website?</label><textarea class="field" id="sgt" rows="3" maxlength="600" style="width:100%" required></textarea><div class="actions"><button class="btn primary">Send suggestion</button></div></form>` : '')
+    + '<div class="sglist" id="sgl"></div>',
+  update() {
+    const staff = isAdmin() || has('supervisor') || has('head') || has('hr');
+    const list = S.suggestions.filter(x => staff || x.email === curEmail).sort((a, b) => num(b.createdAt) - num(a.createdAt));
+    paint('#sgl', list.map(x => `<article class="card"><div class="row" style="justify-content:space-between"><span><b>${esc(x.name)}</b> <span class="pill InProgress">${esc(x.kind || 'Other')}</span></span><span class="muted">${fdate(new Date(x.createdAt).toISOString().slice(0, 10))}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text)}</p>${isAdmin() ? `<button class="icon" data-act="del-sug" data-id="${esc(x.id)}" data-key="d${esc(x.id)}" aria-label="Delete suggestion">${icon('trash')}</button>` : ''}</article>`).join('')
+      || `<p class="muted">${ready() ? 'No suggestions yet.' : 'Loading…'}</p>`);
+  }
+};
+$('#view').addEventListener('submit', e => {
+  if (e.target.id !== 'sgf') return; e.preventDefault();
+  const text = $('#sgt').value.trim(); if (!text) return;
+  if (!ready()) return toast('Still loading. Try again in a moment.');
+  $('#sgt').value = ''; create('suggestions', {text, kind: $('#sgk').value, name: profile().name, email: curEmail}); toast('Suggestion sent.');
+});
+
+/* ---------- dialogs ---------- */
+const modal = $('#modal');
+const dhead = (title, desc) => `<div class="dhead"><h2>${title}</h2><button type="button" class="icon" data-act="close" aria-label="Close">${icon('close')}</button></div><p class="muted">${desc}</p>`;
+const actions = (label, cls = 'primary') => `<div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn ${cls}">${label}</button></div>`;
+const control = (x) => {
+  const a = `class="field" id="f-${x.n}" name="${x.n}" ${x.req ? 'required' : ''} ${x.list ? `list="${x.list}"` : ''}`;
+  if (x.type === 'image') return `<div class="full"><span class="lbl">${x.label}</span><div class="row"><span class="bp" data-icon="${x.icon || 'store'}">${bizImage(x.v, 56, x.icon)}</span><label class="btn">Choose image<input type="file" data-img="${x.n}" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label><button type="button" class="btn" data-clear="${x.n}">Remove image</button><input type="hidden" id="f-${x.n}" name="${x.n}" value="${esc(x.v)}"></div></div>`;
+  if (x.type === 'checks') { const on = String(x.v || '').split(',').filter(Boolean); return `<div class="full"><span class="lbl">${x.label}</span><div class="row" data-checks>${rows('businesses').map(b => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" value="${esc(b.id)}" ${on.includes(b.id) ? 'checked' : ''}>${esc(b.name)}</label>`).join('') || '<span class="muted">Add a business first.</span>'}<input type="hidden" id="f-${x.n}" name="${x.n}" value="${esc(x.v)}"></div></div>`; }
+  const inner = x.opts ? `<select ${a}>${options(x.opts, x.v)}</select>` : x.type === 'area' ? `<textarea ${a} rows="2">${esc(x.v)}</textarea>`
+    : `<input ${a} type="${x.type || 'text'}" ${x.type === 'number' ? 'min="0" step="any"' : ''} value="${esc(x.v)}" placeholder="${esc(x.ph || '')}">`;
+  return `<div class="${x.full ? 'full' : ''}"><label class="lbl" for="f-${x.n}">${x.label}</label>${inner}</div>`;
+};
+const bizImage = (src, size, ic = 'store') => src ? `<img src="${esc(src)}" alt="" width="${size}" height="${size}" style="border-radius:8px;object-fit:contain;flex:none">` : `<span style="width:${size}px;height:${size}px;border-radius:8px;background:var(--tint);color:var(--blue);display:grid;place-items:center;flex:none">${icon(ic)}</span>`;
+function setImage(name, src) { const i = $('#f-' + name, modal); if (!i) return; i.value = src; const bp = $('.bp', i.parentElement); bp.innerHTML = bizImage(src, 56, bp.dataset.icon); }
+modal.addEventListener('change', e => {
+  const name = e.target.dataset.img, file = name && e.target.files[0]; if (!file) return;
+  const target = $('#f-' + name, modal), img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = 256 / Math.max(img.width, img.height), c = document.createElement('canvas');
+    c.width = Math.max(Math.round(img.width * k), 1); c.height = Math.max(Math.round(img.height * k), 1);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    if (target.isConnected) setImage(name, c.toDataURL('image/png'));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("That file couldn't be read as a picture. Try a JPG or PNG."); };
+  img.src = url; e.target.value = '';
+});
+modal.addEventListener('change', e => { const g = e.target.closest('[data-checks]'); if (g) $('input[type=hidden]', g).value = [...g.querySelectorAll('input:checked')].map(c => c.value).join(','); });
+modal.addEventListener('click', e => { const b = e.target.closest('[data-clear]'); if (b) setImage(b.dataset.clear, ''); });
+function openForm(title, desc, fields, submit) {
+  modal.className = '';
+  modal.innerHTML = `<form>${dhead(title, desc)}<div class="grid2">${fields.map(control).join('')}</div>${actions('Save')}${datalists()}</form>`;
+  $('form', modal).onsubmit = e => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(e.target));
+    for (const x of fields) { v[x.n] = x.type === 'number' ? Math.max(num(v[x.n]), 0) : String(v[x.n]).trim(); if (x.req && v[x.n] === '') return toast(`Fill in ${x.label.toLowerCase()}.`); }
+    submit(v); modal.close();
+  };
+  modal.showModal();
+}
+
+/* Saved business names, plus the current value if it is no longer on the list. */
+const bizOptions = current => { const names = rows('businesses').map(b => b.name); if (current && !names.includes(current)) names.push(current); return [['', 'Choose a business'], ...names]; };
+function showReceipt(i) {
+  const b = bizByName(i.business || ''), m = money(i);
+  const amt = n => (n < 0 ? '-' : '') + '₱' + Math.abs(r2(n)).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const sum = (label, v, cls = '') => `<div class="${cls}"><span>${label}</span><span>${amt(v)}</span></div>`;
+  modal.className = 'receipt';
+  modal.innerHTML = `<div class="inv"><div class="inv-body">
+    <h2 class="inv-title">INVOICE</h2>
+    <div class="inv-from">${esc(i.business) || '—'}<br>${esc(b?.email)}</div>
+    <div class="inv-meta"><div><span class="inv-label">BILL TO</span><br>${esc(i.client)}</div>
+      <div class="inv-ids"><b>Invoice #:</b> ${esc(i.number)}<br><b>Date:</b> ${fdate(i.date)}<br><b>Due Date:</b> ${fdate(i.due)}</div></div>
+    <table class="inv-table"><thead><tr><th>ITEM</th><th>QTY</th><th>PRICE</th><th>TOTAL</th></tr></thead>
+      <tbody>${(i.items || []).map(x => `<tr><td>${esc(x.desc)}</td><td>${num(x.qty)}</td><td>${amt(x.price)}</td><td>${amt(x.qty * x.price)}</td></tr>`).join('')}</tbody></table>
+    <div class="inv-sums">${sum('Subtotal:', m.sub)}${m.disc ? sum('Discount (Flat)', -m.disc) : ''}${m.tax ? sum('Tax:', m.tax) : ''}${sum('Total:', m.tot, 'inv-total')}${m.paid ? sum('Paid:', m.paid) + sum('Balance Due:', m.bal, 'inv-bal') : ''}</div>
+    <span class="inv-label">NOTES</span><p>${esc(i.notes) || 'Thank you for choosing us!'}<br>Payment method: ${esc(i.method)}</p></div></div>
+    <div class="actions"><button type="button" class="btn" data-act="close">Close</button><button type="button" class="btn primary" data-print>Print or save as PDF</button></div>`;
+  modal.showModal();
+}
+modal.addEventListener('click', e => { if (e.target.closest('[data-print]')) window.print(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-receipt]'); if (b) showReceipt(find('invoices', b.dataset.receipt)); });
+
+modal.addEventListener('change', e => {
+  const sup = $('#f-supervisor', modal); if (e.target.id !== 'f-business' || sup?.tagName !== 'SELECT') return;
+  const list = supOptions(e.target.value), keep = list.includes(sup.value) ? sup.value : '';
+  sup.innerHTML = options(list, keep);
+});
+
+const forms = {
+  records(r) {
+    openForm(r ? 'Edit record' : 'New record', 'This record appears in Task Track, the spreadsheet and the totals.', [
+      {n:'client', label:'Client name', v:r?.client, req:true, ph:'e.g. Maria Santos'},
+      {n:'business', label:'Business name', v:r?.business ?? rows('businesses')[0]?.name, req:true, opts:bizOptions(r?.business)},
+      {n:'supervisor', label:'Supervisor', v:r?.supervisor ?? '', opts:supOptions(r?.business ?? rows('businesses')[0]?.name, r?.supervisor)},
+      {n:'date', label:'Date', type:'date', v:r?.date ?? `${FY}-01-01`, req:true},
+      {n:'team', label:'Team handling', opts:CHOICES.team, v:r?.team ?? ''},
+      {n:'worker', label:'Workforce assigned', opts:[['', 'Open to workforce'], ...workers().map(a => [a.email, a.name])], v:takenBy(r || {})?.email ?? ''},
+      {n:'progress', label:'Progress', opts:CHOICES.progress, v:r?.progress},
+      {n:'priority', label:'Priority', opts:['Low','Medium','High'], v:r?.priority ?? 'Medium'},
+      {n:'paymentStatus', label:'Payment status', opts:CHOICES.paymentStatus, v:r?.paymentStatus},
+      {n:'revenue', label:'Revenue (₱)', type:'number', v:r?.revenue ?? 0},
+      {n:'cost', label:'Cost (₱)', type:'number', v:r?.cost ?? 0},
+      {n:'deadline', label:'Deadline', type:'date', v:r?.deadline},
+      {n:'brief', label:'Brief (optional, details go to the Telegram channel)', type:'area', v:r?.brief, full:true},
+      {n:'format', label:'Size or format', v:r?.format, ph:'e.g. 1080 × 1350 PNG'},
+      {n:'skill', label:'Skill needed', opts:[['', 'Any'], ...SKILLS], v:r?.skill ?? ''},
+      {n:'reference', label:'Reference link', v:r?.reference, ph:'https://', full:true},
+      {n:'remarks', label:'Remarks', type:'area', v:r?.remarks, full:true}
+    ], v => {
+      if (!r) return create('records', {...v, ...ratesFor(v.business), referralStatus:'Pending'});
+      patch('records', r.id, {...v, ...(v.business !== r.business ? ratesFor(v.business) : {})});
+    });
+  },
+  businesses(b) {
+    openForm(b ? 'Edit business' : 'New business', 'New records for this business start with these rates.', [
+      {n:'logo', label:'Business image', type:'image', v:b?.logo},
+      {n:'name', label:'Business name', v:b?.name, req:true, full:true},
+      {n:'email', label:'Email', type:'email', v:b?.email, full:true},
+      {n:'allocation', label:'Company reserve (%)', type:'number', v:b?.allocation ?? 15},
+      {n:'referral', label:'Supervisor referral (%)', type:'number', v:b?.referral ?? 10}
+    ], v => {
+      const clash = bizByName(v.name); if (clash && clash.id !== b?.id) return toast('A business with that name already exists.');
+      if (!b) return create('businesses', v);
+      patch('businesses', b.id, v);
+      if (v.name !== b.name) S.records.filter(r => r.business === b.name).forEach(r => patch('records', r.id, {business: v.name}));
+      if (v.name !== b.name) S.invoices.filter(i => i.business === b.name).forEach(i => patch('invoices', i.id, {business: v.name}));
+    });
+  },
+  supervisors(s) {
+    openForm(s ? 'Edit supervisor' : 'New supervisor', 'Use the same name on a record to link the client to this supervisor.', [
+      {n:'photo', label:'Photo', type:'image', icon:'user', v:s?.photo},
+      {n:'name', label:'Name', v:s?.name, req:true},
+      {n:'contact', label:'Contact', v:s?.contact, ph:'Phone or email'},
+      {n:'status', label:'Status', opts:['Active','Inactive'], v:s?.status},
+      {n:'businessIds', label:'Businesses managed', type:'checks', v:s?.businessIds}
+    ], v => {
+      if (!s) return create('supervisors', v);
+      patch('supervisors', s.id, v);
+      if (v.name !== s.name) S.records.filter(r => r.supervisor === s.name).forEach(r => patch('records', r.id, {supervisor: v.name}));
+    });
+  },
+  invoices(inv) {
+    const year = today().slice(0,4);
+    const next = () => { const y = $('#f-date', modal).value.slice(0,4) || year; const n = Math.max(0, ...S.invoices.filter(i => (i.number || '').startsWith(`INV-${y}-`)).map(i => num(i.number.split('-')[2]))) + 1; return `INV-${y}-${String(n).padStart(3,'0')}`; };
+    const item = (i = {desc:'', qty:1, price:''}) => `<div class="item"><input class="field desc" data-i="desc" placeholder="Item or service" aria-label="Item or service" value="${esc(i.desc)}"><input class="field" data-i="qty" type="number" min="0" step="any" aria-label="Quantity" value="${esc(i.qty)}"><input class="field" data-i="price" type="number" min="0" step="any" placeholder="Price" aria-label="Price" value="${esc(i.price)}"><span class="line r">₱0</span><button type="button" class="icon" data-act="del-item" aria-label="Remove item">${icon('trash')}</button></div>`;
+    modal.className = '';
+    modal.innerHTML = `<form>${dhead(inv ? `Edit ${esc(inv.number)}` : 'New invoice', 'Add the items billed, then record what the client has paid to see the balance due.')}
+      <div class="grid2">${control({n:'client', label:'Client name', v:inv?.client, req:true, ph:'e.g. Maria Santos'})}${control({n:'business', label:'Business name', v:inv?.business ?? '', opts:bizOptions(inv?.business), req:true})}
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start">${control({n:'date', label:'Invoice date', type:'date', v:inv?.date ?? today(), req:true})}${control({n:'due', label:'Due date', type:'date', v:inv?.due ?? today()})}</div>
+      <div class="full"><div class="sectionhead"><span class="lbl">Items billed</span><button type="button" class="icon blue" data-act="add-item" style="display:flex;gap:6px">${icon('plus')}Add item</button></div><div id="items">${(inv?.items?.length ? inv.items : [undefined]).map(item).join('')}</div></div>
+      ${control({n:'discount', label:'Discount (₱)', type:'number', v:inv?.discount ?? 0})}${control({n:'paid', label:'Amount paid (₱)', type:'number', v:inv?.paid ?? 0})}
+      ${control({n:'taxRate', label:'Tax / VAT rate (%)', type:'number', v:inv?.taxRate ?? 0})}${control({n:'method', label:'Payment method', opts:['Cash','GCash','Bank transfer','Maya','Check','Other'], v:inv?.method})}
+      ${control({n:'notes', label:'Notes', type:'area', v:inv?.notes, ph:'', full:true})}</div>
+      <div class="totals" id="tot"></div>${actions(inv ? 'Save invoice' : 'Create invoice')}${datalists()}</form>`;
+    $('#f-notes', modal).placeholder = 'Payment terms, reference numbers, anything the client should see';
+    const form = $('form', modal);
+    const read = () => ({...Object.fromEntries(new FormData(form)), items: [...form.querySelectorAll('.item')].map(el => ({desc: $('[data-i=desc]', el).value.trim(), qty: num($('[data-i=qty]', el).value), price: num($('[data-i=price]', el).value)}))});
+    const recalc = () => {
+      const v = read(), m = money(v);
+      form.querySelectorAll('.item').forEach((el, i) => $('.line', el).textContent = peso(v.items[i].qty * v.items[i].price));
+      $('#tot').innerHTML = [['Subtotal',m.sub],['Discount',m.disc],['Tax',m.tax],['Total',m.tot],['Paid',m.paid],['Balance due',m.bal]].map(([l,x]) => `<div><span class="lbl">${l}</span><b>${peso(x)}</b></div>`).join('');
+    };
+    form.oninput = recalc;
+    form.onclick = e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      if (b.dataset.act === 'add-item') { $('#items').insertAdjacentHTML('beforeend', item()); recalc(); }
+      if (b.dataset.act === 'del-item') { b.closest('.item').remove(); recalc(); }
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const v = read(); v.client = v.client.trim();
+      v.items = v.items.filter(i => i.desc || i.price);
+      if (!v.client) return toast('Fill in the client name.');
+      if (!v.items.length) return toast('Add at least one item.');
+      for (const k of ['discount','paid','taxRate']) v[k] = Math.max(num(v[k]), 0);
+      if (inv) patch('invoices', inv.id, v); else create('invoices', {...v, number: next()});
+      modal.close();
+    };
+    modal.showModal(); recalc();
+  }
+};
+
+forms.accounts = memberForm;
+
+function confirmDelete(col, id) {
+  const x = find(col, id); if (!x) return;
+  modal.className = 'small';
+  modal.innerHTML = `<form>${dhead('Delete this?', `<b>${esc(x.number || x.client || x.name)}</b> will be removed for everyone. This can't be undone.`)}${actions('Delete', 'danger')}</form>`;
+  $('form', modal).onsubmit = e => { e.preventDefault(); remove(col, id); modal.close(); };
+  modal.showModal();
+}
+
+/* ---------- PDF reports ---------- */
+const WD = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const pad2 = n => String(n).padStart(2, '0');
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dayIdx = d => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+const weekOf = d => { const i = dayIdx(d); return {start: addDays(d, -i), end: addDays(d, 6 - i)}; };
+const pdfPeso = n => (n < 0 ? '-' : '') + 'PHP ' + Math.abs(r2(n)).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function reportPeriod() {
+  const R = F.rep;
+  if (R.type === 'week') { const w = weekOf(R.date); return {kind: 'Weekly', from: w.start, to: w.end, title: `${fdate(w.start)} to ${fdate(w.end)}`}; }
+  if (R.type === 'month') { const last = new Date(R.year, R.month, 0).getDate(); return {kind: 'Monthly', from: `${R.year}-${pad2(R.month)}-01`, to: `${R.year}-${pad2(R.month)}-${pad2(last)}`, title: `${MONTHS[R.month - 1]} ${R.year}`, last}; }
+  return {kind: 'Yearly', from: `${R.year}-01-01`, to: `${R.year}-12-31`, title: `Full year ${R.year}`};
+}
+
+function repForm() {
+  const R = F.rep, w = weekOf(R.date);
+  const pick = R.type === 'week'
+    ? `<label class="row" style="gap:8px"><span class="muted">Any day in the week</span><input class="field" type="date" id="rdate" data-key="rdate" value="${esc(R.date)}"></label><span class="muted">${fdate(w.start)} – ${fdate(w.end)}</span>`
+    : R.type === 'month'
+      ? `<select class="field" id="rmonth" data-key="rmonth" aria-label="Month">${options(MONTHS.map((m, i) => [i + 1, m]), R.month)}</select><select class="field" id="ryear" data-key="ryear" aria-label="Year">${options(years(), R.year)}</select>`
+      : `<select class="field" id="ryear" data-key="ryear" aria-label="Year">${options(years(), R.year)}</select>`;
+  return `<div class="sectionhead"><div><h3>Download report</h3><p class="muted">Save a weekly, monthly or yearly money report as a PDF.</p></div></div>
+    <div class="toolbar" style="margin:0"><div class="seg">${[['week','Weekly'],['month','Monthly'],['year','Yearly']].map(([k, l]) => `<button data-act="rep-type" data-v="${k}" data-key="rt${k}" aria-pressed="${R.type === k}">${l}</button>`).join('')}</div>${pick}<button class="btn primary end" data-act="rep-pdf" data-key="rpdf">${icon('download')}Download PDF</button></div>`;
+}
+
+async function makeReport() {
+  const jp = window.jspdf && window.jspdf.jsPDF;
+  if (!jp) return toast('The PDF tool is still loading. Try again in a moment.');
+  const P = reportPeriod(), R = F.rep;
+  const list = rows('records').filter(r => r.date && r.date >= P.from && r.date <= P.to);
+  if (!list.length) return toast('No records in that period yet.');
+  const co = company(), lg = co.logo ? await imgSize(co.logo) : null;
+  const coFull = [co.name, co.tagline].filter(Boolean).map((x, i) => i ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x).join(' ');
+  let groups;
+  if (R.type === 'week') groups = ['Day', Array.from({length: 7}, (_, i) => { const d = addDays(P.from, i); return [`${WD[i]}, ${fdate(d)}`, r => r.date === d, WD[i]]; })];
+  else if (R.type === 'month') groups = ['Week', [[1, 7], [8, 14], [15, 21], [22, P.last]].map(([a, b]) => [`${MONTHS[R.month - 1].slice(0, 3)} ${a} to ${b}`, r => { const dd = +r.date.slice(8, 10); return dd >= a && dd <= b; }, `${a}-${b}`])];
+  else groups = ['Month', MONTHS.map((n, i) => [n, r => +r.date.slice(5, 7) === i + 1, n.slice(0, 3)])];
+
+  const doc = new jp({orientation: 'portrait', unit: 'pt', format: 'a4'});
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 36, CW = W - 2 * M;
+  const ink = [30, 30, 30], teal = [22, 92, 100], grey = [110, 110, 110], line = [210, 215, 220], pale = [242, 244, 246], light = [190, 200, 205];
+  const nf = n => (n < 0 ? '-' : '') + Math.abs(r2(n)).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const compact = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : Math.abs(n) >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'k' : String(Math.round(n));
+  const heading = (txt, x, y) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...teal); doc.text(txt, x, y); };
+  const clip = (txt, w) => { let t = String(txt); while (t.length > 1 && doc.getTextWidth(t) > w) t = t.slice(0, -1); return t === String(txt) ? t : t.trim() + '...'; };
+  const t = total(list);
+
+  /* title */
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(24); doc.setTextColor(...teal); doc.text(`${P.kind} Money Report`, W / 2, 56, {align: 'center'});
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...grey); doc.text(`${P.title} · ${plural(list.length, 'record')}`, W / 2, 74, {align: 'center'});
+
+  /* KPI strip */
+  const ky = 92, kh = 62, kw = CW / 5;
+  doc.setDrawColor(...line); doc.setLineWidth(.8); doc.rect(M, ky, CW, kh);
+  let drawn = false;
+  if (lg) { const k = Math.min((kw - 28) / lg.w, (kh - 20) / lg.h), w = lg.w * k, h = lg.h * k; try { doc.addImage(co.logo, /^data:image\/png/.test(co.logo) ? 'PNG' : 'JPEG', M + (kw - w) / 2, ky + (kh - h) / 2, w, h); drawn = true; } catch (e) {} }
+  if (!drawn) {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...teal); doc.text(co.name, M + kw / 2, ky + 30, {align: 'center', maxWidth: kw - 12});
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...grey); doc.text(co.tagline || '', M + kw / 2, ky + 43, {align: 'center', maxWidth: kw - 12});
+  }
+  [['Revenue', t.rev], ['Expenses', t.cost], ['Profit', t.profit], ['Remaining', t.remain]].forEach(([lab, v], i) => {
+    const x = M + kw * (i + 1);
+    doc.line(x, ky + 10, x, ky + kh - 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...grey); doc.text(lab, x + kw / 2, ky + 24, {align: 'center'});
+    const txt = pdfPeso(v); let sz = 12; doc.setFont('helvetica', 'bold'); doc.setFontSize(sz);
+    while (sz > 6 && doc.getTextWidth(txt) > kw - 14) { sz -= .5; doc.setFontSize(sz); }
+    doc.setTextColor(...ink); doc.text(txt, x + kw / 2, ky + 44, {align: 'center'});
+  });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...grey);
+  doc.text(`Company reserve ${pdfPeso(t.alloc)}   ·   Supervisor referrals ${pdfPeso(t.ref)} (${pdfPeso(t.pending)} pending)`, W / 2, ky + kh + 16, {align: 'center'});
+
+  /* three small tables */
+  const gap = 12, tw = (CW - gap * 2) / 3, ty = ky + kh + 46;
+  const sumBy = (key, pick) => { const m = new Map(); list.forEach(r => { const k = key(r); if (k) m.set(k, r2((m.get(k) || 0) + pick(calc(r)))); }); return [...m].sort((a, b) => b[1] - a[1]); };
+  const capRows = (arr, n) => arr.length <= n ? arr : [...arr.slice(0, n - 1), ['Others', r2(arr.slice(n - 1).reduce((a, x) => a + x[1], 0))]];
+  const mini = (i, title, head, arr, totalVal) => {
+    const x = M + i * (tw + gap); heading(title, x, ty);
+    doc.autoTable({startY: ty + 6, head: [head], body: arr.length ? arr.map(([k, v]) => [k, nf(v)]) : [['None', '0.00']], foot: [['Total', nf(totalVal)]], showFoot: 'lastPage', theme: 'grid',
+      margin: {left: x, right: W - x - tw}, tableWidth: tw, styles: {fontSize: 8.5, cellPadding: 4, lineColor: line, lineWidth: .5, textColor: ink, overflow: 'ellipsize'},
+      headStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'}, footStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'},
+      columnStyles: {0: {cellWidth: tw - 78}, 1: {halign: 'right', cellWidth: 78}}});
+    return doc.lastAutoTable.finalY;
+  };
+  const y1 = mini(0, 'By business', ['Business', 'Revenue (PHP)'], capRows(sumBy(r => r.business || 'No business', c => c.rev), 8), t.rev);
+  const y2 = mini(1, 'Supervisor referrals', ['Supervisor', 'Referral (PHP)'], capRows(sumBy(r => r.supervisor, c => c.ref), 8), t.ref);
+  const y3 = mini(2, `By ${groups[0].toLowerCase()}`, [groups[0], 'Revenue (PHP)'], groups[1].map(([label, test]) => [label, total(list.filter(test)).rev]), t.rev);
+
+  /* charts */
+  const cy = Math.max(y1, y2, y3) + 34, cw = (CW - 24) / 2, ch = 110, pb = cy + 22 + ch;
+  heading('Revenue vs expenses', M, cy);
+  doc.setFillColor(...teal); doc.rect(M + cw - 96, cy - 7, 7, 7, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...grey); doc.text('Revenue', M + cw - 86, cy - 1);
+  doc.setFillColor(...light); doc.rect(M + cw - 46, cy - 7, 7, 7, 'F'); doc.text('Expenses', M + cw - 36, cy - 1);
+  const data = groups[1].map(([, test, short]) => { const x = total(list.filter(test)); return {short, rev: x.rev, cost: x.cost}; });
+  const mx = Math.max(0, ...data.flatMap(d => [d.rev, d.cost]));
+  let step = 1; if (mx > 4) { const q = mx / 4, p = 10 ** Math.floor(Math.log10(q)); step = [1, 2, 2.5, 5, 10].find(v => v * p >= q) * p; }
+  const top = step * 4, px = M + 34, pw = cw - 34, band = pw / data.length, bw = Math.min(14, band * .36);
+  doc.setDrawColor(...line); doc.setLineWidth(.5);
+  for (let i = 0; i <= 4; i++) { const yy = pb - ch * i / 4; doc.line(px, yy, px + pw, yy); doc.setFontSize(7); doc.setTextColor(...grey); doc.text(compact(step * i), px - 4, yy + 2.5, {align: 'right'}); }
+  data.forEach((d, i) => {
+    const c = px + band * i + band / 2, hr = ch * Math.max(d.rev, 0) / top, hc = ch * Math.max(d.cost, 0) / top;
+    if (hr > 0) { doc.setFillColor(...teal); doc.rect(c - bw - 1, pb - hr, bw, hr, 'F'); }
+    if (hc > 0) { doc.setFillColor(...light); doc.rect(c + 1, pb - hc, bw, hc, 'F'); }
+    doc.setFontSize(7); doc.setTextColor(...grey); doc.text(d.short, c, pb + 11, {align: 'center'});
+  });
+
+  const x0 = M + cw + 24, clients = capRows(sumBy(r => r.client || 'No client', c => c.rev), 7), cmax = Math.max(1, ...clients.map(c => c[1]));
+  heading('Top clients by revenue', x0, cy);
+  const lw = 78, vw = 52, barMax = cw - lw - vw;
+  clients.forEach(([name, v], i) => {
+    const yy = cy + 16 + i * 17;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...ink); doc.text(clip(name, lw - 6), x0, yy + 8);
+    const w = Math.max(v, 0) / cmax * barMax; if (w > 0) { doc.setFillColor(...teal); doc.rect(x0 + lw, yy, w, 11, 'F'); }
+    doc.setTextColor(...grey); doc.text(r2(v).toLocaleString('en-PH', {maximumFractionDigits: 0}), x0 + lw + w + 4, yy + 8);
+  });
+
+  /* transactions */
+  let y = pb + 44; if (y > H - 140) { doc.addPage(); y = 50; }
+  heading('Transactions', M, y);
+  doc.autoTable({startY: y + 6, head: [['Date', 'Client', 'Business', 'Revenue (PHP)', 'Expenses (PHP)', 'Profit (PHP)']],
+    body: list.map(r => { const c = calc(r); return [fdate(r.date), r.client || '', r.business || '', nf(c.rev), nf(c.cost), nf(c.profit)]; }),
+    foot: [['Total', '', '', nf(t.rev), nf(t.cost), nf(t.profit)]], showFoot: 'lastPage', theme: 'grid', margin: {left: M, right: M, bottom: 40},
+    styles: {fontSize: 8.5, cellPadding: 4, lineColor: line, lineWidth: .5, textColor: ink}, headStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'}, footStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'},
+    columnStyles: {0: {cellWidth: 62}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}}});
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120); doc.text(`${coFull} · Page ${i} of ${pages}`, W / 2, H - 20, {align: 'center'}); }
+
+  const filename = `De-Lafren-${P.kind}-Report-${P.from}${R.type === 'year' ? '' : '_to_' + P.to}.pdf`;
+  const blob = doc.output('blob');
+  try {
+    if (dl) { await dl.save({filename, data: blob}); toast('Report saved.'); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  } catch (e) { if (!e || e.code !== 'declined') toast('Could not save the PDF.'); }
+}
+
+/* ---------- routing & events ---------- */
+let route = 'home';
+function refresh() { if (curEmail && !isAdmin() && ready() && !myAcct()) return signOut(true); if (role() !== shownRole) return go(); paintMe(); paintBrand(); if (!editing) views[route].update(); paintCounts(); }
+let shownRole = null;
+const PERSONAL = ['mydash','available','mysheet'];
+const SCREENS = {
+  workforce: PERSONAL,
+  supervisor: ['home','requests','tasks','money','sheet','invoices','supervisors','businesses','review'],
+  head: ['workload','review'],
+  hr: ['people','requests']
+};
+const SHARED = ['org','team','suggestions','profile'];
+const role = () => !curEmail ? 'out' : isAdmin() ? 'admin' : myAcct() ? [...rolesOf(myAcct())].sort().join('+') : 'wait';
+const allowed = (k, r) => r === 'wait' ? false : r === 'admin' || r === 'out' ? !PERSONAL.includes(k) && k !== 'people' : SHARED.includes(k) || r.split('+').some(x => SCREENS[x]?.includes(k));
+const landing = r => r === 'admin' || r === 'out' ? 'home' : ['supervisor','workforce','head','hr'].filter(x => r.split('+').includes(x)).map(x => x === 'supervisor' ? 'home' : SCREENS[x][0])[0] || 'org';
+function go() {
+  const h = location.hash.slice(1), r = shownRole = role(), limited = r !== 'admin' && r !== 'out' && !r.split('+').includes('supervisor');
+  route = r === 'wait' ? 'wait' : views[h] && allowed(h, r) ? h : landing(r); editing = false;
+  document.body.classList.toggle('worker', limited);
+  $('#brand').setAttribute('href', '#' + (r === 'wait' ? 'home' : landing(r)));
+  $('#nav').innerHTML = Object.entries(views).filter(([k, v]) => v.nav && k !== 'profile' && allowed(k, r)).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])).map(([k, v]) => `<a href="#${k}" ${k === route ? 'aria-current="page"' : ''}>${icon(v.nav[1])}${v.nav[0]}</a>`).join('');
+  if (modal.open) modal.close();
+  $('#view').innerHTML = views[route].mount();
+  refresh(); scrollTo(0, 0);
+}
+const ORDER = ['home','requests','tasks','money','sheet','invoices','supervisors','businesses','members','history','mydash','available','mysheet','workload','review','people','org','team','suggestions','profile'];
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const {act, id, col, v} = b.dataset;
+  if (act === 'close') modal.close();
+  else if (act === 'edit-brand') editBrand();
+  else if (act === 'status') { F.task.st = v; refresh(); }
+  else if (act === 'tmode') { F.task.mode = v; refresh(); }
+  else if (act === 'backup') backup(v);
+  else if (act === 'password') changePassword();
+  else if (act === 'wmode') { F.work.mode = v; refresh(); }
+  else if (act === 'av-day') { F.work.mode = 'schedule'; F.week = v; refresh(); }
+  else if (act === 'cal-view') { (route === 'available' ? F.work.cal : F.task.cal).view = v; refresh(); }
+  else if (act === 'cal-today') { (route === 'available' ? F.work.cal : F.task.cal).anchor = today(); refresh(); }
+  else if (act === 'cal-day') { Object.assign(route === 'available' ? F.work.cal : F.task.cal, {view: 'week', anchor: v}); refresh(); }
+  else if (act === 'cal-prev' || act === 'cal-next') {
+    const c = route === 'available' ? F.work.cal : F.task.cal, k = act === 'cal-next' ? 1 : -1;
+    if (c.view === 'week') c.anchor = addDays(c.anchor, 7 * k);
+    else { const d = new Date(Date.UTC(+c.anchor.slice(0, 4), +c.anchor.slice(5, 7) - 1 + k, 1)); c.anchor = d.toISOString().slice(0, 10); }
+    refresh();
+  }
+  else if (act === 'wk-prev' || act === 'wk-next') { F.week = addDays(F.week || today(), act === 'wk-next' ? 7 : -7); refresh(); }
+  else if (act === 'wk-today') { F.week = ''; refresh(); }
+  else if (act === 'row') { F.dash.open = F.dash.open === id ? '' : id; refresh(); }
+  else if (act === 'mcal') { const c = F.dash.month || today().slice(0, 7); F.dash.month = new Date(Date.UTC(+c.slice(0, 4), +c.slice(5) - 1 + +v, 1)).toISOString().slice(0, 7); refresh(); }
+  else if (act === 'month') { F.money.month = +v; refresh(); }
+  else if (act === 'rep-type') { F.rep.type = v; refresh(); }
+  else if (act === 'rep-pdf') makeReport();
+  else if (act === 'cell') editCell(b);
+  else if (act === 'edit') forms[col](find(col, id));
+  else if (act === 'delete') confirmDelete(col, id);
+  else if (act === 'add-record') forms.records();
+  else if (act === 'add-business') forms.businesses();
+  else if (act === 'add-supervisor') forms.supervisors();
+  else if (act === 'add-member') memberForm();
+  else if (act === 'add-invoice') forms.invoices();
+  else if (['take','release','start','submit-work'].includes(act)) {
+    const r = find('records', id); if (!r || !has('workforce')) return;
+    const own = () => takenBy(r)?.email.toLowerCase() === curEmail && working(r);
+    if (act === 'take') {
+      if (takenBy(r) || !working(r)) return toast('That task is not available.');
+      if (mine().filter(working).length >= TASK_LIMIT) return toast(`Finish one first. The limit is ${TASK_LIMIT} tasks.`);
+      if (!asked(r).includes(curEmail)) patch('records', id, {requests: [...asked(r), curEmail], declined: (r.declined || []).filter(x => x !== curEmail)}); toast('Request sent. Waiting for approval.');
+    } else if (!own()) return;
+    else if (act === 'release') patch('records', id, {worker: '', progress: 'Pending'});
+    else if (act === 'start') patch('records', id, {progress: 'In Progress'});
+    else noteForm('Submit work', 'Paste a Google Drive, Canva or other link. Check that your supervisor can open it.', `<input class="field" id="nf" type="url" style="width:100%" placeholder="https://" required value="${esc(r.submission)}">`, 'Link to your work', v => {
+      if (!/^https?:\/\/\S+$/i.test(v)) { toast('Enter a link that starts with https://'); return false; }
+      patch('records', id, {submission: v, progress: 'For Review'}); toast('Sent for review.');
+    });
+  }
+  else if (['accept','decline'].includes(act)) {
+    const r = find('records', id), who = b.dataset.v; if (!r || !canAccept() || !asked(r).includes(who)) return;
+    if (who === String(curEmail).toLowerCase()) return toast('Someone else has to answer your own request.');
+    if (act === 'decline') { patch('records', id, {requests: asked(r).filter(x => x !== who), declined: [...new Set([...(r.declined || []), who])]}); toast('Request declined.'); }
+    else if (takenBy(r) || !working(r)) toast('That task is no longer open.');
+    else if (S.records.filter(x => String(x.worker || '').toLowerCase() === who && working(x)).length >= TASK_LIMIT) toast(`They already have ${TASK_LIMIT} tasks.`);
+    else { patch('records', id, {worker: who, requests: [], submission: '', revision: ''}); toast('Request accepted.'); }
+  }
+  else if (['approve','send-back','pay'].includes(act)) {
+    const r = find('records', id); if (!r || !(isAdmin() || has('supervisor') || has('head'))) return;
+    if (act !== 'pay' && takenBy(r)?.email.toLowerCase() === curEmail) return toast('Someone else has to review your own work.');
+    if (act === 'approve' && r.progress === 'For Review') { patch('records', id, {progress: 'Completed', approvedAt: today(), revision: ''}); toast('Approved.'); }
+    else if (act === 'send-back') noteForm('Send back', 'The worker sees this note on the task.', '<textarea class="field" id="nf" rows="4" style="width:100%" required></textarea>', 'What needs changing', v => { patch('records', id, {progress: 'In Progress', revision: v}); toast('Sent back.'); });
+    else if (act === 'pay' && isAdmin() && !r.paidOn) { patch('records', id, {paidOn: today()}); toast('Marked paid.'); }
+  }
+  else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
+});
+$('#view').addEventListener('input', e => {
+  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv};
+  if (map[e.target.id]) { map[e.target.id].q = e.target.value; refresh(); }
+});
+$('#view').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'tsup') F.task.sup = t.value;
+  else if (t.id === 'myear') F.money.year = +t.value;
+  else if (t.id === 'syear') F.sheet.year = +t.value;
+  else if (t.id === 'smonth') F.sheet.month = +t.value;
+  else if (t.id === 'rdate') { if (t.value) F.rep.date = t.value; }
+  else if (t.id === 'rmonth') F.rep.month = +t.value;
+  else if (t.id === 'ryear') F.rep.year = +t.value;
+  else if (t.id === 'wteam') F.work.team = t.value;
+  else if (t.dataset.progress) return patch('records', t.dataset.progress, {progress: t.value});
+  else if (t.dataset.referral) return patch('records', t.dataset.referral, {referralStatus: t.value});
+  else return;
+  refresh();
+});
+/* kanban drag and drop */
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-card]'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.card); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
+document.addEventListener('dragend', () => document.querySelectorAll('.dragging,.over').forEach(x => x.classList.remove('dragging', 'over')));
+document.addEventListener('dragover', e => { const c = e.target.closest?.('.kcol'); if (!c) return; e.preventDefault(); document.querySelectorAll('.kcol.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+document.addEventListener('drop', e => {
+  const c = e.target.closest?.('.kcol'); if (!c) return; e.preventDefault(); c.classList.remove('over');
+  const id = e.dataTransfer.getData('text/plain'), r = find('records', id);
+  if (r && (r.team || '') !== c.dataset.col) patch('records', id, {team: c.dataset.col});
+});
+document.addEventListener('dragover', e => { const c = e.target.closest?.('.cday'); if (!c) return; e.preventDefault(); document.querySelectorAll('.cday.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+document.addEventListener('drop', e => {
+  const c = e.target.closest?.('.cday'); if (!c) return; e.preventDefault(); c.classList.remove('over');
+  const id = e.dataTransfer.getData('text/plain'), r = find('records', id);
+  if (r && r.deadline !== c.dataset.day) patch('records', id, {deadline: c.dataset.day});
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('cev')) { e.preventDefault(); e.target.click(); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => route === 'money' && refresh(), 150); });
+addEventListener('hashchange', go);
+
+/* ---------- Supabase data layer ---------- */
+const fail_ = error => { if (error) throw {code: error.code === '42501' ? 'invalid_argument' : error.code, message: error.message}; };
+const listeners = {}; let channel = null, poll = null, soon = null, loadNo = 0;
+async function loadAll() {
+  const n = ++loadNo, all = [];
+  for (let from = 0; ; from += 1000) {
+    const {data, error} = await sb.from('docs').select('col,id,data').order('col').order('id').range(from, from + 999);
+    if (n !== loadNo || !curEmail) return;
+    if (error) { $('#notice').textContent = 'Your records could not load. Check your connection and that the database setup was run.'; $('#notice').hidden = false; return; }
+    all.push(...data); if (data.length < 1000) break;
+  }
+  $('#notice').hidden = true;
+  Object.keys(S).forEach(col => { S[col] = all.filter(d => d.col === col).map(d => ({...d.data, id: d.id})); loaded.add(col); });
+  seedBiz(); refresh();
+}
+const reload = () => { clearTimeout(soon); soon = setTimeout(loadAll, 250); };
+const after = async query => { const {error} = await query; reload(); fail_(error); };
+const makeDb = () => ({collection: col => ({doc: (id = crypto.randomUUID()) => ({
+  id,
+  set: async data => {
+    let {error} = await sb.from('docs').insert({col, id, data});
+    if (error?.code === '23505') ({error} = await sb.rpc('patch_doc', {p_col: col, p_id: id, p_patch: data}));
+    reload(); fail_(error);
+  },
+  update: data => after(sb.rpc('patch_doc', {p_col: col, p_id: id, p_patch: data})),
+  delete: async () => { const {data, error} = await sb.from('docs').delete().eq('col', col).eq('id', id).select('id'); reload(); fail_(error || (data.length ? null : {code: '42501'})); }
+})})});
+function start(email) {
+  if (curEmail === email) return;
+  curEmail = email; db = makeDb();
+  $('#loginform').reset(); document.body.classList.remove('locked');
+  if (location.hash !== '#home') location.hash = '#home'; else go();
+  loadAll();
+  channel = sb.channel('docs').on('postgres_changes', {event: '*', schema: 'public', table: 'docs'}, reload).subscribe();
+  poll = setInterval(loadAll, 60000);
+}
+async function connect() {
+  if (window.claude?.use) window.claude.use('downloads').then(x => { dl = x; }, () => {});
+  if (!sb) { $('#lerr').textContent = 'The sign-in service did not load. Check your connection and reload.'; $('#lerr').hidden = false; return; }
+  const {data} = await sb.auth.getSession();
+  if (data.session) start(data.session.user.email.toLowerCase());
+}
+go(); connect();
+
+/* ---------- login gate ---------- */
+function signOut(removed) {
+  curEmail = null; db = null; loadNo++; clearInterval(poll); clearTimeout(soon);
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  sb?.auth.signOut();
+  Object.keys(S).forEach(k => S[k] = []); loaded.clear(); $('#notice').hidden = true;
+  if (modal.open) modal.close();
+  document.body.classList.add('locked');
+  const err = $('#lerr'); err.textContent = removed === true ? 'This email is not a member of the console. Please contact the admin.' : ''; err.hidden = removed !== true;
+  $('#loginform').reset(); setTimeout(() => $('#lemail').focus(), 0);
+}
+if (!curEmail) { document.body.classList.add('locked'); setTimeout(() => $('#lemail').focus(), 0); }
+$('#lshow').addEventListener('click', () => {
+  const p = $('#lpass'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password'; $('#lshow').textContent = show ? 'Hide' : 'Show';
+  $('#lshow').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+});
+$('#loginform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const em = $('#lemail').value.trim().toLowerCase(), pw = $('#lpass').value, err = $('#lerr'), btn = $('.lbtn');
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  if (!em || !pw) return fail('Please enter your email and password.');
+  if (!sb) return fail('The sign-in service did not load. Check your connection and reload.');
+  err.hidden = true; btn.disabled = true;
+  const {error} = await sb.auth.signInWithPassword({email: em, password: pw});
+  btn.disabled = false;
+  if (error) { fail(error.status === 400 ? 'Incorrect email or password.' : 'Could not sign in. Check your connection and try again.'); $('#lpass').value = ''; $('#lpass').focus(); return; }
+  start(em);
+});
+$('#signout').addEventListener('click', e => { e.preventDefault(); signOut(); });
+</script>
+
+</body></html>
