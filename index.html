@@ -277,7 +277,7 @@ body.locked #login{display:flex}
 .lbtn{width:100%;border:0;border-radius:10px;background:var(--ink);color:#fff;padding:12px 16px;font-weight:600;font-size:16px}
 .lbtn:hover{background:var(--blue)}
 .lfoot{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
-body.worker #brandedit,body.worker footer .sa{display:none}
+body.notceo #brandedit,body.worker footer .sa{display:none}
 .wgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));align-items:start}
 .wcard{display:flex;flex-direction:column;gap:10px}
 .wcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.wcard dt{color:var(--muted)}.wcard dd{margin:0;text-align:right}
@@ -331,6 +331,7 @@ th{background:#faf6ec}
  nav a[aria-current]{background:linear-gradient(90deg,transparent,#fbefd0);color:var(--blue);border-right-color:var(--gold)}
 }
 .user .av{flex:none}
+@media(min-width:1100px){body.notceo .stats.six{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .user .who{display:flex;flex-direction:column;min-width:0;line-height:1.25;text-align:left}
 .user .who b,.user .who small{overflow:hidden;text-overflow:ellipsis}
 .user .who b{font-weight:500}
@@ -516,7 +517,8 @@ const addBtn = (act, label) => `<button class="btn primary" data-act="${act}">${
 const stat = (lab, val, sub, ic, tone = '') => `<div class="card stat"><div class="top"><span class="lab">${lab}</span>${ic ? `<span class="chip ${tone}">${icon(ic)}</span>` : ''}</div><div class="val">${ready() ? val : '—'}</div><div class="sub">${sub}</div></div>`;
 const emptyRow = (cols, title, text) => `<tr><td colspan="${cols}" class="empty">${ready() ? `<b>${title}</b>${text}` : 'Loading your records…'}</td></tr>`;
 const th = list => `<thead><tr>${list.map(h => `<th class="${h[0] === '>' ? 'r' : ''}">${h.replace(/^>/, '')}</th>`).join('')}</tr></thead>`;
-const rowBtns = (col, id, what) => `<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
+const canManage = col => isAdmin() || !['supervisors','businesses','accounts'].includes(col);
+const rowBtns = (col, id, what) => !canManage(col) ? '' : `<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
 const options = (list, sel) => list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const searchBox = (id, ph, val) => `<label class="field search">${icon('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(val)}"></label>`;
 const matches = (q, ...vals) => !q || vals.join(' ').toLowerCase().includes(q.toLowerCase());
@@ -543,7 +545,7 @@ views.home = {
     paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
     paint('#backup', isAdmin() ? '<button class="btn" data-act="backup" data-v="records">Back up tasks (CSV)</button><button class="btn" data-act="backup" data-v="invoices">Back up invoices (CSV)</button>' : '');
     paint('#hs', stat('Total revenue this year', peso(t.rev), 'Collected across all clients', 'up')
-      + stat('Total profit this year', peso(t.profit), 'Revenue less expenses', 'check', 'green')
+      + (isAdmin() ? stat('Total profit this year', peso(t.profit), 'Revenue less expenses', 'check', 'green') : '')
       + stat('Total clients', clients, `${plural(list.length, 'record')} logged`, 'users', 'grey')
       + stat('Active tasks', list.filter(r => r.progress !== 'Completed').length, 'Pending or in progress', 'clock')
       + stat('Due this week', S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline >= today() && r.deadline <= weekOf(today()).end).length, 'Today through Sunday', 'tasks')
@@ -671,7 +673,7 @@ views.money = {
     + `<div class="seg" id="mseg"></div><p class="period" id="mper"></p><div class="stats six" id="ms"></div>
     <div class="card" id="mrep" style="margin-bottom:24px"></div>
     <div class="split"><div class="card"><div class="sectionhead"><div><h3>Monthly performance</h3><p class="muted" id="msub"></p></div><div class="legend"><span><i style="background:var(--blue)"></i>Revenue</span><span><i style="background:var(--bar2)"></i>Expenses</span></div></div><div class="chartbox" id="chart"></div></div><div class="card" id="msum"></div></div>
-    <div class="table"><div class="panelhead"><h3 id="mtt"></h3><span class="muted">Tap a row to filter the dashboard</span></div><table>${th(['Month','>Revenue','>Expenses','>Profit','>Company reserve','>Referrals','>Remaining'])}<tbody id="mb"></tbody></table></div>`,
+    <div class="table"><div class="panelhead"><h3 id="mtt"></h3><span class="muted">Tap a row to filter the dashboard</span></div><table>${th(['Month','>Revenue','>Expenses', ...(isAdmin() ? ['>Profit'] : []), '>Company reserve','>Referrals', ...(isAdmin() ? ['>Remaining'] : [])])}<tbody id="mb"></tbody></table></div>`,
   update() {
     const f = F.money, year = S.records.filter(r => inYear(r, f.year)), list = year.filter(r => inMonth(r, f.month)), t = total(list);
     const period = f.month ? `${MONTHS[f.month - 1]} ${f.year}` : `Full year ${f.year}`;
@@ -679,16 +681,16 @@ views.money = {
     paint('#mseg', ['Full year', ...MONTHS.map(m => m.slice(0,3))].map((m, i) => `<button data-act="month" data-v="${i}" data-key="${i}" aria-pressed="${f.month === i}">${m}</button>`).join(''));
     $('#mper').textContent = `${period} · ${plural(list.length, 'record')}`;
     paint('#ms', stat('Total revenue', peso(t.rev), 'Money collected', 'up') + stat('Total expenses', peso(t.cost), 'Cost of delivery', 'down', 'red')
-      + stat('Total profit', peso(t.profit), 'Revenue less expenses', 'money', 'green') + stat(`${allocLabel(list)}`, peso(t.alloc), 'For reserve and other expenses', 'percent')
-      + stat('Supervisor referrals', peso(t.ref), `${peso(t.pending)} still pending`, 'users', 'grey') + stat('Remaining earnings', peso(t.remain), 'After reserve &amp; referral', 'check', 'green'));
+      + (isAdmin() ? stat('Total profit', peso(t.profit), 'Revenue less expenses', 'money', 'green') : '') + stat(`${allocLabel(list)}`, peso(t.alloc), 'For reserve and other expenses', 'percent')
+      + stat('Supervisor referrals', peso(t.ref), `${peso(t.pending)} still pending`, 'users', 'grey') + (isAdmin() ? stat('Remaining earnings', peso(t.remain), 'After reserve &amp; referral', 'check', 'green') : ''));
     paint('#mrep', repForm());
     $('#msub').textContent = `Revenue against expenses, ${f.year}`;
     paint('#msum', `<h3>${f.month ? 'Monthly' : 'Yearly'} summary</h3><p class="muted" style="margin-bottom:8px">${f.month ? period : 'Pick a month above to drill into its numbers'}</p>`
-      + [['Revenue',t.rev],['Expenses',t.cost],['Profit',t.profit,'pos'],['Company reserve',t.alloc],['Supervisor referrals',t.ref],['Remaining earnings',t.remain,'pos']]
+      + [['Revenue',t.rev],['Expenses',t.cost],['Profit',t.profit,'pos'],['Company reserve',t.alloc],['Supervisor referrals',t.ref],['Remaining earnings',t.remain,'pos']].filter(([l]) => isAdmin() || (l !== 'Profit' && l !== 'Remaining earnings'))
         .map(([l,v,c]) => `<div class="sum"><span>${l}</span><b class="${c || ''}">${peso(v)}</b></div>`).join('')
       + `<p class="note">The company reserve, kept for reserve and other expenses, uses each transaction's own rate (15% by default), so businesses with different commission agreements stay accurate.</p>`);
     const months = MONTHS.map((_, i) => total(year.filter(r => inMonth(r, i + 1))));
-    const cells = (x, bold) => `<td class="r">${peso(x.rev)}</td><td class="r muted">${peso(x.cost)}</td><td class="r pos">${peso(x.profit)}</td><td class="r muted">${peso(x.alloc)}</td><td class="r muted">${peso(x.ref)}</td><td class="r">${bold ? peso(x.remain) : `<b>${peso(x.remain)}</b>`}</td>`;
+    const cells = (x, bold) => `<td class="r">${peso(x.rev)}</td><td class="r muted">${peso(x.cost)}</td>${isAdmin() ? `<td class="r pos">${peso(x.profit)}</td>` : ''}<td class="r muted">${peso(x.alloc)}</td><td class="r muted">${peso(x.ref)}</td>${isAdmin() ? `<td class="r">${bold ? peso(x.remain) : `<b>${peso(x.remain)}</b>`}</td>` : ''}`;
     $('#mtt').textContent = `Month-by-month records · ${f.year}`;
     paint('#mb', months.map((x, i) => `<tr class="monthrow" data-act="month" data-v="${i + 1}" aria-selected="${f.month === i + 1}"><td><button data-key="${i}">${MONTHS[i]}</button></td>${cells(x)}</tr>`).join('')
       + `<tr style="background:var(--soft);font-weight:700"><td>Year total</td>${cells(total(year), true)}</tr>`);
@@ -805,15 +807,15 @@ views.invoices = {
 /* ---------- supervisors & businesses ---------- */
 views.supervisors = {
   nav:['Supervisors','user'],
-  mount: () => head('Team &amp; commissions', 'Supervisors', 'Add supervisors, assign them to clients through the spreadsheet, and settle their referral payments.', addBtn('add-supervisor', 'Add supervisor'))
-    + `<div class="stats" id="vs"></div><div class="table" style="margin-bottom:24px"><table>${th(['Supervisor','Businesses managed','Contact','Clients','>Revenue managed','>Referral owed','>Referral paid','Status','>Actions'])}<tbody id="vb"></tbody></table></div>
+  mount: () => head('Team &amp; commissions', 'Supervisors', isAdmin() ? 'Add supervisors, assign them to clients through the spreadsheet, and settle their referral payments.' : 'Your supervisors, their clients and referral payments.', isAdmin() ? addBtn('add-supervisor', 'Add supervisor') : '')
+    + `<div class="stats" id="vs"></div><div class="table" style="margin-bottom:24px"><table>${th(['Supervisor','Businesses managed','Contact','Clients','>Revenue managed','>Referral owed','>Referral paid','Status', ...(isAdmin() ? ['>Actions'] : [])])}<tbody id="vb"></tbody></table></div>
     <div class="table"><div class="panelhead" style="display:block"><h3>Supervisor referral payments</h3><p class="muted">Set a payment to Paid once the referral share has been released.</p></div><table>${th(['Supervisor','Client','Business','Date','>Referral','Status'])}<tbody id="vp"></tbody></table></div>`,
   update() {
     const all = rows('records'), t = total(all.filter(r => r.supervisor)), sups = rows('supervisors');
     paint('#vs', stat('Supervisors', sups.length, `${sups.filter(s => s.status !== 'Inactive').length} active`, 'user') + stat('Revenue managed', peso(t.rev), 'Across assigned clients')
       + stat('Referral owed', peso(t.pending), 'Pending payouts') + stat('Referral paid', peso(t.paid), 'Settled to date'));
     paint('#vb', sups.map(s => { const mine = all.filter(r => r.supervisor === s.name), x = total(mine); const ids = String(s.businessIds || '').split(','), names = [...new Set([...rows('businesses').filter(b => ids.includes(b.id)).map(b => b.name), ...mine.map(r => r.business).filter(Boolean)])];
-      return `<tr><td><div style="display:flex;align-items:center;gap:14px">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b style="font:700 18px var(--display);white-space:nowrap">${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td><td class="r">${rowBtns('supervisors', s.id, s.name)}</td></tr>`; }).join('')
+      return `<tr><td><div style="display:flex;align-items:center;gap:14px">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b style="font:700 18px var(--display);white-space:nowrap">${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
       || emptyRow(9, 'No supervisors yet', 'Add your first supervisor to start assigning clients and tracking referrals.'));
     paint('#vp', all.filter(r => calc(r).ref > 0).map(r => `<tr><td>${esc(r.supervisor)}</td><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.date)}</td><td class="r">${peso(calc(r).ref)}</td>
       <td><select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select></td></tr>`).join('')
@@ -823,13 +825,13 @@ views.supervisors = {
 
 views.businesses = {
   nav:['Businesses','store'],
-  mount: () => head('Income sources', 'Businesses', 'Save the business names that generate income, each with its own company reserve rate and supervisor referral rates.', addBtn('add-business', 'Add business'))
-    + `<div class="stats" id="bs"></div><div class="table"><table>${th(['Business name / income source','>Company reserve','>Referral','>Records','>Revenue','>Profit','>Actions'])}<tbody id="bb"></tbody></table></div>`,
+  mount: () => head('Income sources', 'Businesses', isAdmin() ? 'Save the business names that generate income, each with its own company reserve rate and supervisor referral rates.' : 'The business names that generate income, with their rates.', isAdmin() ? addBtn('add-business', 'Add business') : '')
+    + `<div class="stats" id="bs"></div><div class="table"><table>${th(['Business name / income source','>Company reserve','>Referral','>Records','>Revenue', ...(isAdmin() ? ['>Profit','>Actions'] : [])])}<tbody id="bb"></tbody></table></div>`,
   update() {
     const biz = rows('businesses'), avg = k => biz.length ? r2(biz.reduce((a, b) => a + num(b[k]), 0) / biz.length) : 0;
     paint('#bs', stat('Saved businesses', biz.length, 'Available when recording a transaction', 'store') + stat('Total revenue', peso(total(S.records).rev), 'Across all income sources')
       + stat('Average reserve rate', avg('allocation') + '%', 'Kept for company expenses') + stat('Average referral', avg('referral') + '%', 'Default supervisor share'));
-    paint('#bb', biz.map(b => { const mine = S.records.filter(r => r.business === b.name), x = total(mine); return `<tr><td><div style="display:flex;align-items:center;gap:10px">${bizImage(b.logo, 36)}<div><b style="font-weight:500">${esc(b.name)}</b>${b.email ? `<div class="muted">${esc(b.email)}</div>` : ''}</div></div></td><td class="r">${num(b.allocation)}%</td><td class="r">${num(b.referral)}%</td><td class="r muted">${mine.length}</td><td class="r">${peso(x.rev)}</td><td class="r pos">${peso(x.profit)}</td><td class="r">${rowBtns('businesses', b.id, b.name)}</td></tr>`; }).join('')
+    paint('#bb', biz.map(b => { const mine = S.records.filter(r => r.business === b.name), x = total(mine); return `<tr><td><div style="display:flex;align-items:center;gap:10px">${bizImage(b.logo, 36)}<div><b style="font-weight:500">${esc(b.name)}</b>${b.email ? `<div class="muted">${esc(b.email)}</div>` : ''}</div></div></td><td class="r">${num(b.allocation)}%</td><td class="r">${num(b.referral)}%</td><td class="r muted">${mine.length}</td><td class="r">${peso(x.rev)}</td>${isAdmin() ? `<td class="r pos">${peso(x.profit)}</td><td class="r">${rowBtns('businesses', b.id, b.name)}</td>` : ''}</tr>`; }).join('')
       || emptyRow(7, 'No businesses yet', 'Add the first name that brings in income.'));
   }
 };
@@ -846,6 +848,7 @@ function paintBrand() {
   $('#brand').innerHTML = `<span class="logo ${c.logo ? 'has' : ''}">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(initials(c.name).slice(0, 2) || 'DL')}</span><span><b>${esc(c.name)}</b><small>${esc(c.tagline)}</small></span>`;
 }
 function editBrand() {
+  if (!isAdmin()) return;
   const c = company();
   openForm('Company logo', 'Shown at the top of every page and on the PDF reports.', [
     {n:'logo', label:'Logo', type:'image', icon:'store', v:c.logo},
@@ -1327,6 +1330,7 @@ const forms = {
     });
   },
   businesses(b) {
+    if (!isAdmin()) return;
     openForm(b ? 'Edit business' : 'New business', 'New records for this business start with these rates.', [
       {n:'logo', label:'Business image', type:'image', v:b?.logo},
       {n:'name', label:'Business name', v:b?.name, req:true, full:true},
@@ -1342,6 +1346,7 @@ const forms = {
     });
   },
   supervisors(s) {
+    if (!isAdmin()) return;
     openForm(s ? 'Edit supervisor' : 'New supervisor', 'Use the same name on a record to link the client to this supervisor.', [
       {n:'photo', label:'Photo', type:'image', icon:'user', v:s?.photo},
       {n:'name', label:'Name', v:s?.name, req:true},
@@ -1398,7 +1403,7 @@ const forms = {
 forms.accounts = memberForm;
 
 function confirmDelete(col, id) {
-  const x = find(col, id); if (!x) return;
+  const x = find(col, id); if (!x || !canManage(col)) return;
   modal.className = 'small';
   modal.innerHTML = `<form>${dhead('Delete this?', `<b>${esc(x.number || x.client || x.name)}</b> will be removed for everyone. This can't be undone.`)}${actions('Delete', 'danger')}</form>`;
   $('form', modal).onsubmit = e => { e.preventDefault(); remove(col, id); modal.close(); };
@@ -1458,7 +1463,7 @@ async function makeReport() {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...grey); doc.text(`${P.title} · ${plural(list.length, 'record')}`, W / 2, 74, {align: 'center'});
 
   /* KPI strip */
-  const ky = 92, kh = 62, kw = CW / 5;
+  const ky = 92, kh = 62, kpis = [['Revenue', t.rev], ['Expenses', t.cost], ...(isAdmin() ? [['Profit', t.profit], ['Remaining', t.remain]] : [])], kw = CW / (kpis.length + 1);
   doc.setDrawColor(...line); doc.setLineWidth(.8); doc.rect(M, ky, CW, kh);
   let drawn = false;
   if (lg) { const k = Math.min((kw - 28) / lg.w, (kh - 20) / lg.h), w = lg.w * k, h = lg.h * k; try { doc.addImage(co.logo, /^data:image\/png/.test(co.logo) ? 'PNG' : 'JPEG', M + (kw - w) / 2, ky + (kh - h) / 2, w, h); drawn = true; } catch (e) {} }
@@ -1466,7 +1471,7 @@ async function makeReport() {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...teal); doc.text(co.name, M + kw / 2, ky + 30, {align: 'center', maxWidth: kw - 12});
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...grey); doc.text(co.tagline || '', M + kw / 2, ky + 43, {align: 'center', maxWidth: kw - 12});
   }
-  [['Revenue', t.rev], ['Expenses', t.cost], ['Profit', t.profit], ['Remaining', t.remain]].forEach(([lab, v], i) => {
+  kpis.forEach(([lab, v], i) => {
     const x = M + kw * (i + 1);
     doc.line(x, ky + 10, x, ky + kh - 10);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...grey); doc.text(lab, x + kw / 2, ky + 24, {align: 'center'});
@@ -1524,9 +1529,9 @@ async function makeReport() {
   /* transactions */
   let y = pb + 44; if (y > H - 140) { doc.addPage(); y = 50; }
   heading('Transactions', M, y);
-  doc.autoTable({startY: y + 6, head: [['Date', 'Client', 'Business', 'Revenue (PHP)', 'Expenses (PHP)', 'Profit (PHP)']],
-    body: list.map(r => { const c = calc(r); return [fdate(r.date), r.client || '', r.business || '', nf(c.rev), nf(c.cost), nf(c.profit)]; }),
-    foot: [['Total', '', '', nf(t.rev), nf(t.cost), nf(t.profit)]], showFoot: 'lastPage', theme: 'grid', margin: {left: M, right: M, bottom: 40},
+  doc.autoTable({startY: y + 6, head: [['Date', 'Client', 'Business', 'Revenue (PHP)', 'Expenses (PHP)', ...(isAdmin() ? ['Profit (PHP)'] : [])]],
+    body: list.map(r => { const c = calc(r); return [fdate(r.date), r.client || '', r.business || '', nf(c.rev), nf(c.cost), ...(isAdmin() ? [nf(c.profit)] : [])]; }),
+    foot: [['Total', '', '', nf(t.rev), nf(t.cost), ...(isAdmin() ? [nf(t.profit)] : [])]], showFoot: 'lastPage', theme: 'grid', margin: {left: M, right: M, bottom: 40},
     styles: {fontSize: 8.5, cellPadding: 4, lineColor: line, lineWidth: .5, textColor: ink}, headStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'}, footStyles: {fillColor: pale, textColor: ink, fontStyle: 'bold'},
     columnStyles: {0: {cellWidth: 62}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}}});
 
@@ -1560,6 +1565,7 @@ function go() {
   const h = location.hash.slice(1), r = shownRole = role(), limited = r !== 'admin' && r !== 'out' && !r.split('+').includes('supervisor');
   route = r === 'wait' ? 'wait' : views[h] && allowed(h, r) ? h : landing(r); editing = false;
   document.body.classList.toggle('worker', limited);
+  document.body.classList.toggle('notceo', !isAdmin());
   $('#brand').setAttribute('href', '#' + (r === 'wait' ? 'home' : landing(r)));
   $('#nav').innerHTML = Object.entries(views).filter(([k, v]) => v.nav && k !== 'profile' && allowed(k, r)).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])).map(([k, v]) => `<a href="#${k}" ${k === route ? 'aria-current="page"' : ''}>${icon(v.nav[1])}${v.nav[0]}</a>`).join('');
   if (modal.open) modal.close();
