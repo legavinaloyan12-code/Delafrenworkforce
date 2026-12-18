@@ -397,6 +397,33 @@ th{background:#faf6ec}
 .mcal .now{background:var(--gold);font-weight:700}
 @media(max-width:1250px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.dgrid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}.kdue.soon{color:var(--amber)}
+
+/* ---- ticket-style task view, dashboard suggestions, questions ---- */
+#modal.ticket{width:min(600px,calc(100vw - 24px));padding:0;border-radius:26px}
+.tk{padding:24px}.tk .dhead h2{font:700 22px/1.25 var(--display);margin:0;overflow-wrap:anywhere}
+.tsteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0 4px}
+.tsteps i{display:block;height:6px;border-radius:9px;background:#e6e0d2;margin-bottom:5px}.tsteps span{font-size:11px;color:var(--muted)}
+.tsteps .on i{background:var(--gold)}.tsteps .on span{color:var(--ink);font-weight:600}
+.tkstate{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tkmeta{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin:18px 0 8px}.tkmeta div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tkmeta dt{color:var(--muted);font-size:12.5px}.tkmeta dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-top:14px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 0;font:inherit;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--gold)}
+.tkpanel{padding-top:14px}.tkpanel[hidden]{display:none}
+.tl{list-style:none;margin:18px 0 0;padding:0}.tl li{position:relative;padding:0 0 18px 42px;min-height:26px}
+.tl li::before{content:"";position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:2px solid #e0d9c8;background:#fff;box-sizing:border-box}
+.tl li.done::before{content:"\2713";background:var(--gold);border-color:var(--gold);color:#2b2105;display:grid;place-items:center;font-size:13px;font-weight:700}
+.tl li.now::before{border-color:var(--gold);background:radial-gradient(var(--gold) 36%,#fff 40%)}
+.tl li::after{content:"";position:absolute;left:12px;top:28px;bottom:2px;width:2px;background:#eadfc6}.tl li:last-child::after{display:none}
+.tl b{display:block}.tl small{color:var(--muted)}
+.rb{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:6px;padding:1px 6px;margin-left:6px;background:#eee;color:var(--muted)}.rb.staff{background:var(--tint);color:var(--blue)}
+.msg .to{color:var(--blue);font-weight:600}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}.qchips button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;cursor:pointer;color:var(--ink)}.qchips button:hover{background:var(--tint)}
+.tk .tform{flex-wrap:wrap}.tk .tform textarea{flex:1 1 100%}.tk .thread{max-height:34vh}
+.tk .actions{margin-top:18px}
+.dsugg{margin-bottom:24px}.dsh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.dsh h3{margin:0}.dsugg .scards{margin-top:14px}
+.sugwhy{font-size:11.5px;font-weight:700;color:var(--blue);background:var(--tint);border-radius:6px;padding:2px 8px;align-self:flex-start;margin-bottom:4px}
 </style>
 
 
@@ -590,7 +617,7 @@ views.home = {
     const list = S.records.filter(r => inYear(r, FY)), t = total(list);
     const clients = new Set(list.map(r => (r.client || '').trim().toLowerCase()).filter(Boolean)).size;
     const c = counts();
-    paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid],['invoices','Overdue invoices',S.invoices.filter(lateInvoice).length]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
+    paint('#need', `<h2 style="margin-bottom:12px">Needs your action</h2><div class="stats">${[['requests','Task requests',c.requests],['questions','Unanswered questions',c.questions],['review','Waiting for review',c.review],['tasks','Overdue tasks',c.overdue],['review','Unpaid commissions',c.unpaid],['invoices','Overdue invoices',S.invoices.filter(lateInvoice).length]].map(([k,l,n]) => `<a class="card stat" href="#${k}" style="color:inherit"><span class="lab">${l}</span><span class="val">${n}</span></a>`).join('')}</div>`);
     paint('#backup', isAdmin() ? '<button class="btn" data-act="backup" data-v="records">Back up tasks (CSV)</button><button class="btn" data-act="backup" data-v="invoices">Back up invoices (CSV)</button><button class="btn" data-act="backup-all">Back up everything</button>' : '');
     paint('#hs', stat('Total revenue this year', peso(t.rev), 'Collected across all clients', 'up')
       + (isAdmin() ? stat('Total profit this year', peso(t.profit), 'Revenue less expenses', 'check', 'green') : '')
@@ -1357,14 +1384,75 @@ function showDetails(id) {
   modal.innerHTML = `<div>${dhead(esc(shortTitle(r) || 'Task details'), esc(r.client))}${info.filter(([, v]) => v).map(([l, v]) => `<p><span class="muted">${l}:</span> ${esc(v)}</p>`).join('')}${details(r) || '<p class="muted">No brief or instructions added yet.</p>'}<div class="actions"><button type="button" class="btn" data-act="close">Close</button></div></div>`;
   modal.showModal();
 }
+
+/* ---------- shared task buttons, ticket view, questions ---------- */
+const reqBtn = (r, full) => { const k = esc(r.id), got = asked(r).includes(curEmail);
+  return `<button type="button" class="btn primary" data-act="take" data-id="${k}" data-key="t${k}" ${got || full ? 'disabled' : ''}>${got ? 'Requested' : full ? `Limit of ${TASK_LIMIT} reached` : (r.declined || []).includes(curEmail) ? 'Request again' : 'Request'}</button>`; };
+const taskFoot = (r, full) => { const k = esc(r.id), n = S.comments.filter(c => c.taskId === r.id).length;
+  return `<button type="button" class="btn" data-act="task-details" data-id="${k}" data-key="td${k}">Details</button><button type="button" class="btn" data-act="task-ask" data-id="${k}" data-key="tq${k}" aria-label="Ask a question about this task">${icon('note')}Ask${n ? `<span class="cbadge">${n}</span>` : ''}</button>${reqBtn(r, full)}`; };
+const commentMeta = () => ({role: isAdmin() ? 'Admin' : (ranked(myAcct() || {}).names[0] || 'Workforce'), staff: !!canAccept()});
+const STEPS = ['Open', 'Assigned', 'In progress', 'Under review', 'Completed'];
+const stepOf = r => r.progress === 'Completed' ? 4 : r.progress === 'For Review' ? 3 : r.progress === 'In Progress' ? 2 : takenBy(r) ? 1 : 0;
+const QUICK = ['Is the reference file final?', 'What format should I deliver?', 'Can I get more time?', 'Who do I send the work to?'];
+let ticketId = '';
+function replyNotes() {
+  return S.records.filter(working).map(r => [r, cmtsOf(r.id)]).filter(([, l]) => l.length && l.some(c => c.by === curEmail) && l[l.length - 1].staff === true && Date.now() - num(l[l.length - 1].createdAt) < 3 * 864e5)
+    .map(([r, l]) => ['Reply to your question', r, `${l[l.length - 1].name}: ${String(l[l.length - 1].text).slice(0, 90)}`]);
+}
+function paintTicket() {
+  const r = find('records', ticketId); if (!r || !modal.open) return;
+  const s = stepOf(r), got = asked(r).includes(curEmail), tb = takenBy(r), mineNow = tb && tb.email.toLowerCase() === curEmail, full = mine().filter(working).length >= TASK_LIMIT;
+  const el = q => $(q, modal);
+  el('#tk-steps').innerHTML = STEPS.map((l, i) => `<div class="${i <= s ? 'on' : ''}"><i></i><span>${l}</span></div>`).join('');
+  el('#tk-state').innerHTML = (r.priority ? `<span class="tag line ${esc(r.priority)}">${esc(r.priority)} priority</span>` : '')
+    + (mineNow ? '<span class="tag green">Assigned to you</span>' : tb ? '<span class="tag red">Already taken</span>' : got ? '<span class="tag amber">Requested · waiting for approval</span>' : (r.declined || []).includes(curEmail) ? '<span class="tag red">Request declined</span>' : '');
+  const meta = [['Page', r.business || 'No page'], ['Supervisor', r.supervisor || 'Not assigned'], ['Team', r.team || 'No team yet'], ['Due date', dueInfo(r).txt], ['Skill needed', r.skill], ['Commission', commission(r)]].filter(([, v]) => v);
+  el('#tk-meta').innerHTML = meta.map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const posted = r.date || (r.createdAt ? new Date(num(r.createdAt)).toISOString().slice(0, 10) : '');
+  const sub = [posted ? `Posted ${fdate(posted)}` + (got && !tb ? ' · your request is waiting for approval' : '') : (got && !tb ? 'Your request is waiting for approval' : 'Request it to be considered'),
+    tb ? `Assigned to ${tb.name}` : 'Not assigned yet', s >= 2 ? 'Work has started' : 'Starts once assigned', s >= 3 ? 'Submitted and being checked by the supervisor' : 'The supervisor checks submitted work',
+    r.paidOn ? `Paid ${fdate(r.paidOn)}` : r.approvedAt ? `Approved ${fdate(r.approvedAt)}` : 'Approved, then paid out'];
+  const desc = [r.brief ? `<p style="white-space:pre-wrap">${esc(r.brief)}</p>` : '', r.format ? `<p class="muted">Format: ${esc(r.format)}</p>` : '', r.instructions ? `<p class="instrnote"><b>Instructions:</b><br><span style="white-space:pre-wrap">${esc(r.instructions)}</span></p>` : ''].join('');
+  el('#tk-details').innerHTML = `<h4 style="margin:0 0 4px">Description</h4>${desc || '<p class="muted">No brief has been added yet. Use the Questions tab to ask the supervisor.</p>'}<ol class="tl">${STEPS.map((l, i) => `<li class="${s === 4 || i < s ? 'done' : i === s ? 'now' : ''}"><b>${i === 0 ? 'Open for requests' : l}</b><small>${esc(sub[i])}</small></li>`).join('')}</ol>`;
+  el('#tk-files').innerHTML = `${link(r.reference, 'Open reference')}${attView(r)}${!link(r.reference, 'x') && !(r.attachments || []).length ? '<p class="muted">No files attached.</p>' : ''}<p class="muted">Full task details are posted in the Telegram channel once your request is accepted.</p>`;
+  const n = cmtsOf(r.id).length, qn = el('#tk-qn'); qn.textContent = n; qn.hidden = !n;
+  const canReq = (has('workforce') || has('head')) && !tb && working(r);
+  el('#tk-foot').innerHTML = `<button type="button" class="btn" data-act="close">Close</button>${canReq ? reqBtn(r, full) : ''}`;
+}
+function openTicket(id, tab = 'details') {
+  const r = find('records', id); if (!r) return;
+  modal.className = 'ticket'; threadId = id; ticketId = id;
+  modal.innerHTML = `<div class="tk"><div class="dhead tkhead"><h2>${esc(shortTitle(r) || r.client)}</h2><button type="button" class="icon" data-act="close" aria-label="Close">${icon('close')}</button></div><p class="muted">${esc(r.client)} · ${esc(r.business) || 'No page'}</p>
+    <div class="tsteps" id="tk-steps"></div><div class="tkstate" id="tk-state"></div><dl class="tkmeta" id="tk-meta"></dl>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-act="tk-tab" data-v="details" data-key="tkd">Details</button><button type="button" role="tab" data-act="tk-tab" data-v="ask" data-key="tka">Questions<span class="cbadge" id="tk-qn" hidden></span></button><button type="button" role="tab" data-act="tk-tab" data-v="files" data-key="tkf">Attachments</button></div>
+    <div class="tkpanel" id="tk-details"></div>
+    <div class="tkpanel" id="tk-ask" hidden><p class="muted" style="margin:0">Ask the supervisor or admin before you request the task. Everyone on the workforce can read the answers.</p><div class="thread" id="thread"></div>
+      <div class="qchips">${QUICK.map(q => `<button type="button" data-act="tk-chip" data-v="${esc(q)}" data-key="qc${esc(q.slice(0, 6))}">${esc(q)}</button>`).join('')}</div>
+      <form class="tform" id="tform"><select class="field" id="tto" aria-label="Who is your question for"><option>Supervisor</option><option>Admin</option><option>Anyone</option></select><textarea class="field" id="tmsg" rows="2" maxlength="1000" placeholder="Write your question…" aria-label="Question" required></textarea><button class="btn primary">Send</button></form></div>
+    <div class="tkpanel" id="tk-files" hidden></div><div class="actions" id="tk-foot"></div></div>`;
+  modal.showModal(); paintTicket(); ticketTab(tab);
+  $('#tform', modal).onsubmit = e => {
+    e.preventDefault(); const t = $('#tmsg', modal), text = t.value.trim(); if (!text) return;
+    if (!ready()) return toast('Still loading. Try again in a moment.');
+    const to = $('#tto', modal).value; t.value = '';
+    create('comments', {taskId: id, text, to, by: curEmail, name: profile().name || curEmail, ...commentMeta()});
+    if (!db) paintThread();
+  };
+  $('#tmsg', modal).onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#tform', modal).requestSubmit(); };
+}
+function ticketTab(t) {
+  modal.querySelectorAll('.tabs [data-act="tk-tab"]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === t));
+  for (const k of ['details', 'ask', 'files']) { const p = $('#tk-' + k, modal); if (p) p.hidden = k !== t; }
+  if (t === 'ask') { paintThread(); const box = $('#thread', modal); if (box) box.scrollTop = 1e9; $('#tmsg', modal)?.focus(); }
+}
 /* ---------- task discussion ---------- */
 const cmtsOf = id => S.comments.filter(c => c.taskId === id).sort((a, b) => num(a.createdAt) - num(b.createdAt));
 const threadBtn = (id, label = '') => { const n = cmtsOf(id).length; return `<button type="button" class="${label ? 'btn' : 'icon'}" data-act="thread" data-id="${esc(id)}" data-key="th${esc(id)}" aria-label="Open discussion">${icon('note')}${label}${n ? `<span class="cbadge">${n}</span>` : ''}</button>`; };
-const canThread = r => isAdmin() || has('supervisor') || has('hr') || (has('head') && inTeam(r)) || takenBy(r)?.email.toLowerCase() === curEmail;
+const canThread = r => isAdmin() || has('supervisor') || has('hr') || (has('head') && inTeam(r)) || takenBy(r)?.email.toLowerCase() === curEmail || ((has('workforce') || has('head')) && !takenBy(r) && working(r));
 function paintThread() {
   const box = $('#thread', modal); if (!box) return;
   const list = cmtsOf(threadId), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  box.innerHTML = list.map(c => `<div class="msg ${c.by === curEmail ? 'me' : ''}"><small>${esc(c.name || c.by)} · ${new Date(num(c.createdAt)).toLocaleString('en-PH', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}</small><p>${esc(c.text)}</p></div>`).join('') || '<p class="muted">No messages yet. Write the first one.</p>';
+  box.innerHTML = list.map(c => `<div class="msg ${c.by === curEmail ? 'me' : ''}"><small>${esc(c.name || c.by)}${c.role ? `<em class="rb ${c.staff ? 'staff' : ''}">${esc(c.role)}</em>` : ''}${c.to && c.to !== 'Anyone' ? ` <span class="to">→ ${esc(c.to)}</span>` : ''} · ${new Date(num(c.createdAt)).toLocaleString('en-PH', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}</small><p>${esc(c.text)}</p></div>`).join('') || `<p class="muted">${ticketId ? 'No questions yet. Ask the supervisor or admin anything about this task.' : 'No messages yet. Write the first one.'}</p>`;
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 function openThread(id) {
@@ -1374,7 +1462,7 @@ function openThread(id) {
   $('#tform', modal).onsubmit = e => {
     e.preventDefault(); const t = $('#tmsg', modal), text = t.value.trim(); if (!text) return;
     if (!ready()) return toast('Still loading. Try again in a moment.');
-    t.value = ''; create('comments', {taskId: id, text, by: curEmail, name: profile().name || curEmail});
+    t.value = ''; create('comments', {taskId: id, text, by: curEmail, name: profile().name || curEmail, ...commentMeta()});
     if (!db) paintThread();
   };
   $('#tmsg', modal).onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#tform', modal).requestSubmit(); };
@@ -1389,6 +1477,7 @@ views.mydash = {
   nav:['Dashboard','home'],
   mount: () => `<div class="topbar">${searchBox('dq', 'Search my tasks', F.dash.q)}<a href="#profile" id="dav" aria-label="My profile"></a></div>
     <h1 class="dtitle" id="dhi"></h1><div class="kpis" id="dstats"></div>
+    <section class="card dsugg" id="dsugg"></section>
     <div class="dgrid">
       <div class="dcol" id="dpages"></div>
       <div class="dcol"><section class="card"><h3>My Tasks <span class="muted" id="dn"></span></h3><div id="dtasks"></div></section><section class="card"><h3>Notifications</h3><div id="dnotes"></div></section></div>
@@ -1401,6 +1490,12 @@ views.mydash = {
     const kpi = (l, v, n) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div><span class="muted">${n}</span></div>`;
     paint('#dstats', kpi('Tasks taken', list.length, `${active.length} active · ${done.length} completed`) + kpi('Total earnings', total_(done), 'From approved tasks')
       + kpi('Paid', total_(done.filter(r => r.paidOn)), `${total_(done.filter(r => !r.paidOn))} unpaid`) + kpi('Not yet approved', total_(active), 'Commission on active tasks'));
+
+    const openAll = S.records.filter(r => working(r) && !takenBy(r) && !(r.declined || []).includes(curEmail)), mysk = (me.skills || []).map(x => String(x).toLowerCase());
+    const why = r => me.team && r.team === me.team ? 'Your team' : r.skill && mysk.includes(String(r.skill).toLowerCase()) ? 'Matches your skill' : '';
+    const picks = [...openAll].sort((a, b) => !!why(b) - !!why(a) || byDeadline(a, b)).slice(0, 4), fullNow = list.filter(working).length >= TASK_LIMIT;
+    paint('#dsugg', `<div class="dsh"><div><h3>Suggested tasks for you</h3><p class="muted" style="margin:2px 0 0">${ready() ? `${plural(openAll.length, 'open task')} you can request right now${fullNow ? ` · you are at the limit of ${TASK_LIMIT} active tasks` : ''}` : 'Loading…'}</p></div><a class="btn" href="#available">See all available tasks</a></div>`
+      + (picks.length ? `<div class="scards">${picks.map(r => schedCard(r, `${why(r) ? `<span class="sugwhy">${why(r)}</span>` : ''}<p class="scost">${commission(r)}</p>`, taskFoot(r, fullNow))).join('')}</div>` : `<p class="muted" style="margin-top:14px">${ready() ? 'No open tasks right now. New ones show up here as soon as they are posted.' : ''}</p>`));
 
     const rank = {Low:1, Medium:2, High:3};
     paint('#dpages', [...new Set(list.map(r => r.business || 'No page'))].map(name => {
@@ -1423,6 +1518,7 @@ views.mydash = {
       || `<p class="muted">${F.dash.q ? 'Nothing matches.' : 'No tasks yet.'}</p>`);
 
     const notes = [
+      ...replyNotes(),
       ...active.filter(r => r.revision && working(r)).map(r => ['Revision requested', r, r.revision]),
       ...active.filter(r => working(r) && r.deadline && r.deadline <= addDays(today(), 2)).map(r => ['Upcoming deadline', r, dueInfo(r).txt]),
       ...done.filter(r => r.paidOn).sort((a, b) => b.paidOn.localeCompare(a.paidOn)).slice(0, 3).map(r => ['Commission paid', r, `${commission(r)} on ${fdate(r.paidOn)}`]),
@@ -1444,7 +1540,9 @@ views.mydash = {
 const openChip = r => `<div class="cev" data-team="${esc(r.team || '')}" data-act="av-day" data-v="${esc(r.deadline || '')}" data-key="av${esc(r.id)}" role="button" tabindex="0" title="${esc(r.client)} · ${commission(r)}"><b>${commission(r)}</b><span>${esc(r.client)}</span></div>`;
 const asked = r => Array.isArray(r.requests) ? r.requests : [];
 const canAccept = () => isAdmin() || has('supervisor') || has('hr');
+const lastQ = r => { const l = cmtsOf(r.id); return l[l.length - 1]; };
 const counts = () => ({
+  questions: S.records.filter(r => working(r) && lastQ(r) && lastQ(r).staff === false).length,
   requests: S.records.filter(r => !takenBy(r) && working(r)).flatMap(r => asked(r)).filter(e => workers().some(a => a.email.toLowerCase() === e)).length,
   review: S.records.filter(r => r.progress === 'For Review').length,
   overdue: S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline < today()).length,
@@ -1452,7 +1550,7 @@ const counts = () => ({
 });
 function paintCounts() {
   const c = counts();
-  for (const k of ['requests','review']) {
+  for (const k of ['requests','review','questions']) {
     const a = $(`#nav a[href="#${k}"]`); if (!a) continue;
     let b = a.querySelector('.ncount'); if (!b) a.appendChild(b = Object.assign(document.createElement('span'), {className: 'ncount'}));
     b.textContent = c[k]; b.hidden = !c[k];
@@ -1496,6 +1594,16 @@ views.history = {
     paint('#hb', [...S.history].sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 200).map(h => `<tr><td class="muted">${new Date(num(h.createdAt)).toLocaleString()}</td><td>${esc(h.by)}</td><td class="wide">${esc(h.what)}</td><td>${esc(h.item)}</td></tr>`).join('') || emptyRow(4, 'No changes yet', 'They appear here as people work.'));
   }
 };
+
+views.questions = {
+  nav:['Questions','note'],
+  mount: () => head('Workforce', 'Task questions', 'Questions the workforce asked about tasks. Reply so they can decide or keep working.') + '<div class="wgrid" id="qs"></div>',
+  update() {
+    const l = S.records.filter(r => working(r) && cmtsOf(r.id).length).sort((a, b) => (lastQ(b).staff === false) - (lastQ(a).staff === false) || num(lastQ(b).createdAt) - num(lastQ(a).createdAt));
+    paint('#qs', l.map(r => { const q = lastQ(r), waiting = q.staff === false;
+      return `<article class="card wcard"><div class="row" style="justify-content:space-between"><h3>${esc(shortTitle(r) || r.client)}</h3><span class="tag ${waiting ? 'red' : 'green'}">${waiting ? 'Needs reply' : 'Answered'}</span></div><p class="muted">${esc(r.client)} · ${esc(r.business)} · ${commission(r)}</p><p><b>${esc(q.name || q.by)}</b>${q.to && q.to !== 'Anyone' ? ` <span class="muted">→ ${esc(q.to)}</span>` : ''}<br>${esc(String(q.text).slice(0, 160))}</p><div class="row">${threadBtn(r.id, waiting ? 'Reply' : 'Open conversation')}</div></article>`; }).join('') || `<p class="muted">${ready() ? 'No questions yet.' : 'Loading…'}</p>`);
+  }
+};
 views.requests = {
   nav:['Requests','tasks'],
   mount: () => head('Workforce', 'Task requests', 'Accept one person for each task. Send the details in the Telegram channel.') + '<div class="wgrid" id="rq"></div>',
@@ -1506,7 +1614,7 @@ views.requests = {
 };
 views.available = {
   nav:['Available Tasks','tasks'],
-  mount: () => head('Workforce', 'Available tasks', 'Request the work you want. Task details are posted in the Telegram channel.')
+  mount: () => head('Workforce', 'Available tasks', 'Open a task to see its details, timeline and files, and ask the supervisor or admin before you request it.')
     + `<div class="toolbar"><select class="field" id="wteam" aria-label="Team" style="min-width:200px"></select><div class="seg" id="wmode"></div><span class="muted end" id="wc"></span></div><div id="wl"></div>
     <div class="sectionhead" style="margin-top:36px"><div><h2>Earning pages</h2><p class="muted">Pages bringing in work, and who supervises them.</p></div></div><div class="table"><table>${th(['Page','Supervisor','>Open tasks'])}<tbody id="wp"></tbody></table></div>`,
   update() {
@@ -1518,7 +1626,7 @@ views.available = {
     const mode = F.work.mode || 'schedule';
     paint('#wmode', [['schedule', 'Schedule'], ['calendar', 'Calendar']].map(([k, l]) => `<button data-act="wmode" data-v="${k}" data-key="w${k}" aria-pressed="${mode === k}">${l}</button>`).join(''));
     paint('#wl', mode === 'calendar' ? calendarHTML(list, F.work.cal ||= {view:'month', anchor:today()}, openChip) : scheduleHTML(list, r => schedCard(r, `<p class="scost">${commission(r)}</p>${(r.declined || []).includes(curEmail) ? '<p class="revnote">Your request was declined.</p>' : ''}`,
-      `<button type="button" class="btn" data-act="task-details" data-id="${esc(r.id)}" data-key="td${esc(r.id)}">Details</button><button class="btn primary" data-act="take" data-id="${esc(r.id)}" data-key="t${esc(r.id)}" ${asked(r).includes(curEmail) || full ? 'disabled' : ''}>${asked(r).includes(curEmail) ? 'Requested' : full ? `Limit of ${TASK_LIMIT} reached` : (r.declined || []).includes(curEmail) ? 'Request again' : 'Request'}</button>`)));
+      taskFoot(r, full))));
     const pages = [...new Set(S.records.filter(r => num(r.revenue) > 0 && r.business).map(r => r.business))].sort();
     paint('#wp', pages.map(p => `<tr><td><b style="font-weight:500">${esc(p)}</b></td><td class="muted">${esc([...new Set(S.records.filter(r => r.business === p).map(r => r.supervisor).filter(Boolean))].join(', ')) || 'Not assigned'}</td><td class="r">${open.filter(r => r.business === p).length}</td></tr>`).join('') || emptyRow(3, 'No earning pages yet', 'They appear once a page has paid work.'));
   }
@@ -1770,7 +1878,7 @@ modal.addEventListener('keydown', e => { const z = e.target.closest?.('[data-dro
 modal.addEventListener('dragover', e => { const z = e.target.closest('[data-drop]'); if (!z) return; e.preventDefault(); z.classList.add('over'); });
 modal.addEventListener('dragleave', e => { const z = e.target.closest('[data-drop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
 modal.addEventListener('drop', e => { const z = e.target.closest('[data-drop]'); if (!z) return; e.preventDefault(); z.classList.remove('over'); addFiles(modal, [...e.dataTransfer.files], z.dataset.drop); });
-modal.addEventListener('close', () => { pend = {}; gone = {}; threadId = ''; });
+modal.addEventListener('close', () => { pend = {}; gone = {}; threadId = ''; ticketId = ''; modal.className = ''; });
 /* Files are private: each download button asks Storage for a one-minute link. */
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-att-open]'); if (!b || !sb) return;
@@ -2173,14 +2281,14 @@ async function makeReport() {
 
 /* ---------- routing & events ---------- */
 let route = 'home';
-function refresh() { if (threadId && modal.open) paintThread(); if (curEmail && !isAdmin() && ready() && !myAcct()) return signOut(true); if (role() !== shownRole) return go(); paintMe(); paintBrand(); if (!editing) views[route].update(); paintCounts(); }
+function refresh() { if (threadId && modal.open) paintThread(); if (ticketId && modal.open) paintTicket(); if (curEmail && !isAdmin() && ready() && !myAcct()) return signOut(true); if (role() !== shownRole) return go(); paintMe(); paintBrand(); if (!editing) views[route].update(); paintCounts(); }
 let shownRole = null;
 const PERSONAL = ['mydash','available','mysheet'];
 const SCREENS = {
   workforce: PERSONAL,
-  supervisor: ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
+  supervisor: ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
   head: [...PERSONAL, 'workload', 'teamtasks', 'review'],
-  hr: ['people','payroll','requests','alltasks']
+  hr: ['people','payroll','requests','questions','alltasks']
 };
 const SHARED = ['org','suggestions','profile'];
 const role = () => !curEmail ? 'out' : isAdmin() ? 'admin' : myAcct() ? [...rolesOf(myAcct())].sort().join('+') : 'wait';
@@ -2197,7 +2305,7 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','people','org','suggestions','profile'];
+const ORDER = ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2220,7 +2328,10 @@ document.addEventListener('click', e => {
   else if (act === 'backup') backup(v);
   else if (act === 'password') changePassword();
   else if (act === 'wmode') { F.work.mode = v; refresh(); }
-  else if (act === 'task-details') showDetails(id);
+  else if (act === 'task-details') openTicket(id, 'details');
+  else if (act === 'task-ask') openTicket(id, 'ask');
+  else if (act === 'tk-tab') ticketTab(v);
+  else if (act === 'tk-chip') { const t = $('#tmsg', modal); if (t) { t.value = v; t.focus(); } }
   else if (act === 'av-day') { F.work.mode = 'schedule'; F.week = v; refresh(); }
   else if (act === 'cal-view') { (route === 'available' ? F.work.cal : F.task.cal).view = v; refresh(); }
   else if (act === 'cal-today') { (route === 'available' ? F.work.cal : F.task.cal).anchor = today(); refresh(); }
