@@ -458,6 +458,7 @@ const PATHS = {
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   edit:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   upload:'<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
@@ -516,6 +517,13 @@ function patch(col, id, data) {
   if (db) return queue(col + '/' + id, () => db.collection(col).doc(id).update(data));
   const x = S[col].find(x => x.id === id); if (x) Object.assign(x, data); saveLocalAccounts(); refresh();
 }
+/* Email the workforce about a task. Saving notifyAt on the task fires the Supabase webhook, and Apps Script sends the email. */
+function notifyTask(id) {
+  const r = find('records', id); if (!r || !canNotify()) return;
+  if (r.notifyAt && Date.now() - r.notifyAt < 60000) return toast('Already sent a moment ago.');
+  patch('records', id, {notifyAt: Date.now()});
+  toast('Emailing the workforce about this task…');
+}
 function remove(col, id) {
   if (col === 'records' && sb) { const r = S.records.find(x => x.id === id) || S.cancelled.find(x => x.id === id); if (r && allFiles(r).length) sb.storage.from(BUCKET).remove(allFiles(r).map(a => a.path)); }
   logChange(col, 'Deleted', S[col].find(x => x.id === id));
@@ -556,7 +564,9 @@ const emptyRow = (cols, title, text) => `<tr><td colspan="${cols}" class="empty"
 const th = list => `<thead><tr>${list.map(h => `<th class="${h[0] === '>' ? 'r' : ''}">${h.replace(/^>/, '')}</th>`).join('')}</tr></thead>`;
 const canManage = col => isAdmin() || !['supervisors','businesses','accounts'].includes(col);
 const cancelBtn = (id, what) => isAdmin() ? `<button class="icon" data-act="cancel-task" data-id="${esc(id)}" title="Cancel task" aria-label="Cancel task for ${esc(what)}">${icon('ban')}</button>` : '';
-const rowBtns = (col, id, what) => !canManage(col) ? '' : `${col === 'records' ? cancelBtn(id, what) : ''}<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
+const canNotify = () => isAdmin() || has('head') || has('supervisor');
+const notifyBtn = (id, what) => canNotify() ? `<button class="icon" data-act="notify-task" data-id="${esc(id)}" title="Email the workforce about this task" aria-label="Notify workforce about ${esc(what)}">${icon('bell')}</button>` : '';
+const rowBtns = (col, id, what) => !canManage(col) ? '' : `${col === 'records' ? notifyBtn(id, what) + cancelBtn(id, what) : ''}<button class="icon" data-act="edit" data-col="${col}" data-id="${esc(id)}" aria-label="Edit ${esc(what)}">${icon('edit')}</button><button class="icon" data-act="delete" data-col="${col}" data-id="${esc(id)}" aria-label="Delete ${esc(what)}">${icon('trash')}</button>`;
 const options = (list, sel) => list.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const searchBox = (id, ph, val) => `<label class="field search">${icon('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}" value="${esc(val)}"></label>`;
 const matches = (q, ...vals) => !q || vals.join(' ').toLowerCase().includes(q.toLowerCase());
@@ -1920,6 +1930,7 @@ const forms = {
         return patch('records', r.id, {...v, ...(v.business !== r.business ? ratesFor(v.business) : {})}); });
     });
     $('.grid2', modal).insertAdjacentHTML('beforebegin', tplBar());
+    if (r && canNotify()) $('.actions', modal).insertAdjacentHTML('afterbegin', `<button type="button" class="btn" data-act="notify-task" data-id="${esc(r.id)}">Notify workforce</button>`);
     if (r && isAdmin()) {
       $('.actions [data-act=close]', modal).textContent = 'Close';
       $('.actions', modal).insertAdjacentHTML('afterbegin', `<button type="button" class="btn" data-act="cancel-task" data-id="${esc(r.id)}" style="margin-right:auto">Cancel task</button>`);
@@ -2198,6 +2209,7 @@ document.addEventListener('click', e => {
   else if (act === 'pay-csv') payCsv();
   else if (act === 'team-edit') teamEdit(id);
   else if (act === 'cancel-task') cancelTask(id);
+  else if (act === 'notify-task') notifyTask(id);
   else if (act === 'restore-task') restoreTask(id);
   else if (act === 'client') showClient(id);
   else if (act === 'client-edit') editClient(id);
