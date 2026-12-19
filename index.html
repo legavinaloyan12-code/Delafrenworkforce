@@ -1545,12 +1545,13 @@ const counts = () => ({
   questions: S.records.filter(r => working(r) && lastQ(r) && lastQ(r).staff === false).length,
   requests: S.records.filter(r => !takenBy(r) && working(r)).flatMap(r => asked(r)).filter(e => workers().some(a => a.email.toLowerCase() === e)).length,
   review: S.records.filter(r => r.progress === 'For Review').length,
+  submissions: S.records.filter(r => r.progress === 'For Review').length,
   overdue: S.records.filter(r => r.deadline && r.progress !== 'Completed' && r.deadline < today()).length,
   unpaid: S.records.filter(r => r.progress === 'Completed' && takenBy(r) && !r.paidOn).length
 });
 function paintCounts() {
   const c = counts();
-  for (const k of ['requests','review','questions']) {
+  for (const k of ['requests','review','submissions','questions']) {
     const a = $(`#nav a[href="#${k}"]`); if (!a) continue;
     let b = a.querySelector('.ncount'); if (!b) a.appendChild(b = Object.assign(document.createElement('span'), {className: 'ncount'}));
     b.textContent = c[k]; b.hidden = !c[k];
@@ -1657,6 +1658,34 @@ views.review = {
       <div class="row"><button class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="a${esc(r.id)}">Approve</button><button class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="b${esc(r.id)}">Send back</button>${threadBtn(r.id, 'Discussion')}</div></article>`).join('') || `<p class="muted">${ready() ? 'Nothing is waiting for review.' : 'Loading…'}</p>`);
     const done = S.records.filter(r => r.progress === 'Completed' && takenBy(r) && inTeam(r)).sort((a, b) => (a.paidOn ? 1 : 0) - (b.paidOn ? 1 : 0) || earnedOn(b).localeCompare(earnedOn(a)));
     paint('#po', done.map(r => `<tr><td>${esc(who(r))}</td><td class="muted">${esc(r.client)}</td><td class="muted">${fdate(earnedOn(r))}</td><td class="r">${commission(r)}</td><td class="r">${r.paidOn ? `<span class="pill Paid">Paid ${fdate(r.paidOn)}</span>` : isAdmin() ? `<button class="btn" data-act="pay" data-id="${esc(r.id)}" data-key="p${esc(r.id)}">Mark paid</button>` : '<span class="pill Unpaid">Unpaid</span>'}</td></tr>`).join('') || emptyRow(5, 'No payouts yet', 'Approved workforce tasks show up here.'));
+  }
+};
+
+/* ---------- submissions: every piece of finished work and its files (admin and supervisors) ---------- */
+F.sub = {q:'', st:'review'};
+views.submissions = {
+  nav:['Submissions','upload'],
+  mount: () => head('Finished work', 'Submissions', 'Files and links sent in by the workforce. Open or download them, then approve the work or send it back.')
+    + `<div class="toolbar">${searchBox('bq', 'Search client, page or member', F.sub.q)}<div class="seg" id="sbseg"></div><span class="muted end" id="sbc"></span></div><div class="wgrid" id="sbl"></div><p class="muted" id="sbn" style="margin-top:14px"></p>`,
+  update() {
+    const f = F.sub, all = S.records.filter(r => (r.submission || (r.submissionFiles || []).length || r.filesRemovedOn && r.submittedAt) && inTeam(r));
+    const waiting = all.filter(r => r.progress === 'For Review'), approved = all.filter(r => r.progress === 'Completed');
+    const tabs = [['review', 'Waiting for review', waiting.length], ['done', 'Approved', approved.length], ['all', 'All', all.length]];
+    paint('#sbseg', tabs.map(([k, l, n]) => `<button data-act="sub-st" data-v="${k}" data-key="sb${k}" aria-pressed="${f.st === k}">${l} (${n})</button>`).join(''));
+    const pool = f.st === 'review' ? waiting : f.st === 'done' ? approved : all;
+    const list = pool.filter(r => matches(f.q, r.client, r.business, takenBy(r)?.name, r.supervisor)).sort((a, b) => (b.progress === 'For Review') - (a.progress === 'For Review') || String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+    $('#sbc').textContent = ready() ? plural(list.length, 'submission') : '';
+    paint('#sbl', list.map(r => {
+      const st = r.progress || 'Pending', wk = takenBy(r), own = wk?.email.toLowerCase() === curEmail, files = r.submissionFiles || [];
+      return `<article class="card wcard"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>${esc(shortTitle(r) || r.client)}</h3><span class="pill ${st === 'For Review' ? 'ForReview' : esc(st.replace(' ', ''))}">${st === 'For Review' ? 'Waiting for review' : st === 'Completed' ? 'Approved' : esc(st)}</span></div>
+        <p class="muted">${esc(r.client)} · ${esc(r.business)}${r.supervisor ? ' · Supervisor: ' + esc(r.supervisor) : ''}</p>
+        <dl><dt>Submitted by</dt><dd>${esc(wk?.name || '—')}</dd><dt>Submitted on</dt><dd>${fdate(r.submittedAt)}</dd><dt>Deadline</dt><dd>${fdate(r.deadline)}</dd>${r.approvedAt ? `<dt>Approved on</dt><dd>${fdate(r.approvedAt)}</dd>` : ''}</dl>
+        ${r.revision && st !== 'Completed' ? `<p class="revnote"><b>Last revision note:</b> ${esc(r.revision)}</p>` : ''}
+        <b>Files</b>${files.length ? fileChips(files) : `<p class="muted">${r.filesRemovedOn ? `Files were removed on ${fdate(r.filesRemovedOn)}.` : 'No files uploaded.'}</p>`}
+        ${link(r.submission, 'Open submitted link') ? `<p>${link(r.submission, 'Open submitted link')}</p>` : ''}
+        <div class="row">${st === 'For Review' && !own ? `<button class="btn primary" data-act="approve" data-id="${esc(r.id)}" data-key="sa${esc(r.id)}">Approve</button><button class="btn" data-act="send-back" data-id="${esc(r.id)}" data-key="sx${esc(r.id)}">Send back</button>` : ''}${threadBtn(r.id, 'Discussion')}</div></article>`; }).join('')
+      || `<p class="muted">${ready() ? (f.q ? 'Nothing matches your search.' : f.st === 'review' ? 'No submitted work is waiting for review.' : 'No submissions here yet.') : 'Loading…'}</p>`);
+    $('#sbn').textContent = ready() ? `Files are kept for ${KEEP_DAYS} days after a task is approved, then removed automatically. Download anything you need to keep before then.` : '';
   }
 };
 
@@ -2286,7 +2315,7 @@ let shownRole = null;
 const PERSONAL = ['mydash','available','mysheet'];
 const SCREENS = {
   workforce: PERSONAL,
-  supervisor: ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','review'],
+  supervisor: ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','submissions','review'],
   head: [...PERSONAL, 'workload', 'teamtasks', 'review'],
   hr: ['people','payroll','requests','questions','alltasks']
 };
@@ -2305,7 +2334,7 @@ function go() {
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
-const ORDER = ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','people','org','suggestions','profile'];
+const ORDER = ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','submissions','people','org','suggestions','profile'];
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2324,6 +2353,7 @@ document.addEventListener('click', e => {
   else if (act === 'backup-all') backupAll();
   else if (act === 'edit-brand') editBrand();
   else if (act === 'status') { F.task.st = v; refresh(); }
+  else if (act === 'sub-st') { F.sub.st = v; refresh(); }
   else if (act === 'tmode') { F.task.mode = v; refresh(); }
   else if (act === 'backup') backup(v);
   else if (act === 'password') changePassword();
@@ -2397,7 +2427,7 @@ document.addEventListener('click', e => {
   else if (act === 'del-sug' && isAdmin()) remove('suggestions', id);
 });
 $('#view').addEventListener('input', e => {
-  const map = {dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli, pq: F.pay, hq: F.ht, aq: F.all};
+  const map = {bq: F.sub, dq: F.dash, tq: F.task, sq: F.sheet, iq: F.inv, clq: F.cli, pq: F.pay, hq: F.ht, aq: F.all};
   if (map[e.target.id]) { map[e.target.id].q = e.target.value; refresh(); }
 });
 $('#view').addEventListener('change', e => {
