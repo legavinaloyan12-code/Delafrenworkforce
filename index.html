@@ -521,12 +521,15 @@ function seedBiz() {
 }
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 4500); }
-function writeFailed(e) {
-  toast(e && e.code === 'invalid_argument' ? "That change wasn't saved. You may have view-only access."
+function writeFailed(e, key) {
+  const part = String(key || '').split('/')[0], why = e && e.message ? ` Database says: ${String(e.message).slice(0, 160)}` : '';
+  console.error('Save refused', key, e);
+  toast(e && e.code === 'invalid_argument' ? `That change wasn't saved${part ? ` (${part})` : ''}: the database refused it.${why}`
     : e && e.code === 'quota_exceeded' ? "The database is full. Delete old entries, then try again."
     : "That change wasn't saved. Check your connection and try again.");
 }
-function queue(key, fn) { const p = (chains.get(key) || Promise.resolve()).then(fn).catch(writeFailed); chains.set(key, p); return p; }
+/* Resolves true when the database accepted the write, false when it refused. Failed History lines stay quiet so they never hide the real error. */
+function queue(key, fn) { const p = (chains.get(key) || Promise.resolve()).then(fn).then(() => true, e => { if (key.startsWith('history/')) console.error('History not saved', e); else writeFailed(e, key); return false; }); chains.set(key, p); return p; }
 const LOGGED = ['records','invoices','accounts','supervisors','businesses'];
 function logChange(col, what, item) {
   if (!curEmail || !LOGGED.includes(col)) return;
@@ -1943,7 +1946,11 @@ function submitWorkForm(r) {
     if (link && !/^https?:\/\/\S+$/i.test(link)) return toast('Enter a link that starts with https://');
     if (!link && !existing.length && !pendOf('submissionFiles').length) return toast('Add a link or at least one file.');
     const up = saveAttachments('submissionFiles', existing, 'work/'); modal.close();
-    up.then(list => { patch('records', r.id, {submission: link, submissionFiles: list, progress: 'For Review', submittedAt: today()}); toast('Sent for review.'); });
+    up.then(async list => {
+      const ok = await patch('records', r.id, {submission: link, submissionFiles: list, progress: 'For Review', submittedAt: today()});
+      if (ok === false) { const fresh = list.map(a => a.path).filter(pth => !existing.some(x => x.path === pth)); if (fresh.length && sb) sb.storage.from(BUCKET).remove(fresh); return; }
+      toast('Sent for review.');
+    });
   };
   modal.showModal(); paintAtt(modal);
 }
