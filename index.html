@@ -427,6 +427,93 @@ th{background:#faf6ec}
 </style>
 
 
+<style id="apple-theme">
+/* Apple-style look, admin only: every rule is scoped to body:not(.notceo) */
+body:not(.notceo){--sf:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;--display:var(--sf);
+ --ink:#1d1d1f;--muted:#6e6e73;--line:#e8e8ed;--blue:#1d1d1f;--tint:#f2f2f7;--soft:#f5f5f7;--bar2:#d2d2d7;--gold:#1d1d1f;
+ --greenbg:#eaf7ee;--amberbg:#fdf4e3;--redbg:#fdecee;--cardshadow:0 0 0 .5px rgba(0,0,0,.05),0 2px 14px rgba(0,0,0,.05)}
+body:not(.notceo){font-family:var(--sf);font-size:15px;color:var(--ink);-webkit-font-smoothing:antialiased;
+ background:radial-gradient(900px 520px at 0% 0%,#e2f6ea 0%,rgba(226,246,234,0) 70%),radial-gradient(900px 520px at 100% 0%,#dde9fb 0%,rgba(221,233,251,0) 70%),#f5f5f7;background-attachment:fixed}
+body:not(.notceo)::before{background:#f5f5f7}
+:where(body:not(.notceo)) a{color:#0066cc}
+body:not(.notceo) :focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+body:not(.notceo) h1,body:not(.notceo) h2,body:not(.notceo) h3{letter-spacing:-.022em}
+body:not(.notceo) h1{font-size:34px;font-weight:700;letter-spacing:-.03em}
+body:not(.notceo) h2{font-weight:650}
+body:not(.notceo) .eyebrow{color:var(--muted);letter-spacing:.08em;font-weight:600}
+body:not(.notceo) .head{margin-bottom:22px}
+body:not(.notceo) .hero{margin:0 0 24px;padding:0;background:none}
+body:not(.notceo) .hero .hdate{margin:0;color:var(--muted);font-size:15px}
+body:not(.notceo) .hero h1{font-size:clamp(36px,4.4vw,52px);font-weight:700;line-height:1.05;letter-spacing:-.035em;margin:4px 0 8px;text-transform:none;max-width:none}
+body:not(.notceo) .hero h1 span{color:#8e8e93}
+body:not(.notceo) .hero p.lead{font-size:16px;color:var(--muted)}
+body:not(.notceo) .card,body:not(.notceo) .table{background:#fff;border:0;border-radius:20px;box-shadow:var(--cardshadow)}
+body:not(.notceo) .table tbody tr:hover td{background:#fafafc}
+body:not(.notceo) th{background:#fafafa;color:var(--muted)}
+body:not(.notceo) .stats .card.stat{background:#fff}
+body:not(.notceo) .stat .lab{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--muted)}
+body:not(.notceo) .stat .val{font-size:30px;font-weight:650;letter-spacing:-.025em}
+body:not(.notceo) .chip,body:not(.notceo) .stats .chip{background:var(--tint)!important;color:var(--ink)!important;border-radius:12px}
+body:not(.notceo) .chip.green{color:var(--green)!important}
+body:not(.notceo) .chip.red{color:var(--red)!important}
+body:not(.notceo) .field{background:#fff;border:1px solid #d2d2d7;border-radius:12px}
+body:not(.notceo) .field:focus-within,body:not(.notceo) .field:focus{border-color:#0071e3}
+body:not(.notceo) .seg{background:#e9e9ed;border-radius:11px;padding:3px}
+body:not(.notceo) .seg button{border-radius:8px}
+body:not(.notceo) .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body:not(.notceo) .btn{background:#fff;border:1px solid #d2d2d7;color:var(--ink)}
+body:not(.notceo) .btn:not(.primary):not(.danger):hover{background:var(--soft)}
+body:not(.notceo) .btn.primary,body:not(.notceo) .btn.primary:hover{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+body:not(.notceo) .btn.primary:hover{background:#000}
+body:not(.notceo) .lbtn{background:#1d1d1f;color:#fff}
+body:not(.notceo) .lbtn:hover{background:#000}
+body:not(.notceo) .srow.today .sday b,body:not(.notceo) .round,body:not(.notceo) .mcal .now{background:#1d1d1f;color:#fff}
+body:not(.notceo) .tbar u,body:not(.notceo) .pbar u{background:#1d1d1f}
+body:not(.notceo) .tsteps .on i{background:#1d1d1f}
+body:not(.notceo) .tabs button[aria-selected=true]{border-bottom-color:#1d1d1f}
+body:not(.notceo) .tl li.done::before{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+body:not(.notceo) .tl li.now::before{border-color:#1d1d1f;background:radial-gradient(#1d1d1f 36%,#fff 40%)}
+body:not(.notceo) dialog{border:0;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.22)}
+body:not(.notceo) dialog::backdrop{background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body:not(.notceo) #toast{background:rgba(29,29,31,.94);border-radius:14px}
+body:not(.notceo) .logo{border-radius:10px}
+body:not(.notceo) .user{background:#fff;border:0;box-shadow:var(--cardshadow)}
+body:not(.notceo) .fy{background:rgba(0,0,0,.05);border:0}
+body:not(.notceo) #nav{gap:2px}
+body:not(.notceo) #nav .ni{display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0;border:0;border-radius:11px;background:none;color:var(--ink);font-size:14.5px;font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap}
+body:not(.notceo) #nav .ni svg.i{width:19px;height:19px;padding:0;background:none;color:#8e8e93}
+body:not(.notceo) #nav .ni:hover{background:rgba(0,0,0,.045)}
+body:not(.notceo) #nav .ni[aria-current]{background:rgba(0,0,0,.075);color:var(--ink);font-weight:600}
+body:not(.notceo) #nav .ni[aria-current] svg.i{color:var(--ink)}
+body:not(.notceo) #nav .ncount{margin-left:auto;background:#ff3b30}
+body:not(.notceo) #nav .nghead{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:10px 12px 6px;border:0;background:none;font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8e8e93;text-align:left;cursor:pointer;border-radius:10px}
+body:not(.notceo) #nav .nghead:hover{color:var(--ink)}
+body:not(.notceo) #nav .nghead .gl{flex:1}
+body:not(.notceo) #nav .nghead .ncount{margin-left:0}
+body:not(.notceo) #nav .nghead svg.i{width:14px;height:14px;transition:transform .2s}
+body:not(.notceo) #nav .ngroup.open .nghead svg.i{transform:rotate(90deg)}
+body:not(.notceo) #nav .ngroup.open .gbadge{display:none}
+body:not(.notceo) #nav .ngbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s ease}
+body:not(.notceo) #nav .ngroup:not(.open) .ngbody{grid-template-rows:0fr}
+body:not(.notceo) #nav .ngin{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+body:not(.notceo) #nav .ngroup:not(.open) .ngin{visibility:hidden}
+@media(min-width:1000px){body:not(.notceo) header.top{background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);border:.5px solid rgba(255,255,255,.85);border-radius:26px;box-shadow:0 12px 40px rgba(0,0,0,.08),0 0 0 .5px rgba(0,0,0,.05)}
+body:not(.notceo) #nav{flex:0 0 auto;flex-direction:column;overflow:visible}}
+@media(max-width:999px){body:not(.notceo) header.top{background:rgba(245,245,247,.92);border-bottom:.5px solid rgba(0,0,0,.06)}
+body:not(.notceo) main{padding-bottom:124px}
+body:not(.notceo) #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body:not(.notceo) #nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;flex:none;flex-basis:auto;order:0;width:auto;max-width:calc(100vw - 24px);flex-direction:row;align-items:center;gap:2px;padding:7px 9px;overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border-radius:999px;box-shadow:0 10px 32px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.06)}
+body:not(.notceo) #nav::-webkit-scrollbar{display:none}
+body:not(.notceo) #nav .ngroup,body:not(.notceo) #nav .ngbody,body:not(.notceo) #nav .ngin{display:contents}
+body:not(.notceo) #nav .ngin{visibility:visible!important}
+body:not(.notceo) #nav .nghead{display:none}
+body:not(.notceo) #nav .ni{position:relative;flex:none;width:46px;height:46px;padding:0;justify-content:center;border-radius:50%;gap:0;font-size:0}
+body:not(.notceo) #nav .ni svg.i{width:22px;height:22px}
+body:not(.notceo) #nav .ni .nl{display:none}
+body:not(.notceo) #nav .ni[aria-current]{background:#1d1d1f;color:#fff}
+body:not(.notceo) #nav .ni[aria-current] svg.i{color:#fff}
+body:not(.notceo) #nav .ni .ncount{position:absolute;top:1px;right:0;margin:0;font-size:10px;line-height:16px;min-width:16px;padding:0 4px}}
+</style>
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="ltitle">
   <form class="lcard" id="loginform" novalidate autocomplete="on">
     <div class="lbrand"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></div>
@@ -612,7 +699,7 @@ const views = {};
 
 views.home = {
   nav:['Home','home'],
-  mount: () => `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br>Corporation</h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>
+  mount: () => `${greetingHero()}
     <div id="need"></div><div class="row" id="backup" style="margin-bottom:24px"></div><div class="homegrid"><div><div class="tiles">${[['tasks','Task Track','Monitor clients, tasks, and project progress.'],['money','Total Money','Track all revenue, expenses, and profits earned within the year.'],['sheet','Spreadsheet','Manage all client and financial records.']]
       .map(([k,t,d]) => `<a class="card tile" href="#${k}"><span class="chip">${icon(k)}</span><h2>${t}</h2><span class="muted">${d}</span><span class="go">Open ${icon('arrow')}</span></a>`).join('')}</div>
     <div class="sectionhead"><div><h2>Quick overview</h2><p class="muted">Live totals from every transaction dated in ${FY}.</p></div><a href="#money">Financial dashboard ${icon('arrow')}</a></div><div class="stats six" id="hs"></div></div><aside class="card feed"><div class="sectionhead"><h3>Live feed</h3><span class="muted">Latest tasks</span></div><div id="feed"></div></aside></div>`,
@@ -1559,6 +1646,7 @@ function paintCounts() {
     let b = a.querySelector('.ncount'); if (!b) a.appendChild(b = Object.assign(document.createElement('span'), {className: 'ncount'}));
     b.textContent = c[k]; b.hidden = !c[k];
   }
+  document.querySelectorAll('#nav .gbadge').forEach(b => { const n = b.dataset.keys.split(',').filter(k => k !== 'submissions').reduce((t, k) => t + (c[k] || 0), 0); b.textContent = n; b.hidden = !n; });
 }
 function csv(col) {
   const list = col === 'records' ? [...rows(col), ...S.cancelled] : rows(col), keys = [...new Set(list.flatMap(x => Object.keys(x)))];
@@ -2336,12 +2424,43 @@ function go() {
   document.body.classList.toggle('worker', limited);
   document.body.classList.toggle('notceo', !isAdmin());
   $('#brand').setAttribute('href', '#' + (r === 'wait' ? 'home' : landing(r)));
-  $('#nav').innerHTML = Object.entries(views).filter(([k, v]) => v.nav && k !== 'profile' && allowed(k, r)).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])).map(([k, v]) => `<a href="#${k}" ${k === route ? 'aria-current="page"' : ''}>${icon(v.nav[1])}${v.nav[0]}</a>`).join('');
+  const grp = NAVGROUPS.find(x => x[0] && x[1].includes(route)); if (grp && !navOpen.has(grp[0])) { navOpen.add(grp[0]); saveNav(); }
+  renderNav(r);
   if (modal.open) modal.close();
   $('#view').innerHTML = views[route].mount();
   refresh(); scrollTo(0, 0);
 }
 const ORDER = ['home','requests','questions','tasks','money','sheet','invoices','clients','supervisors','businesses','members','payroll','history','mydash','available','mysheet','workload','teamtasks','alltasks','review','submissions','people','org','suggestions','profile'];
+
+/* ---------- menu groups (dropdown categories) ---------- */
+PATHS.chev = '<path d="M9 6l6 6-6 6"/>';
+const NAVGROUPS = [
+  [null, ['home','mydash']],
+  ['Work', ['requests','questions','tasks','submissions','review','available','mysheet','workload','teamtasks','alltasks']],
+  ['Money', ['money','sheet','invoices','payroll']],
+  ['People', ['clients','supervisors','businesses','members','people','org']],
+  ['More', ['history','suggestions']]
+];
+let navOpen; try { navOpen = new Set(JSON.parse(localStorage.getItem('dl-nav-open') || '[]')); } catch { navOpen = new Set(); }
+const saveNav = () => { try { localStorage.setItem('dl-nav-open', JSON.stringify([...navOpen])); } catch {} };
+function renderNav(r) {
+  if (!isAdmin()) { $('#nav').innerHTML = Object.entries(views).filter(([k, v]) => v.nav && k !== 'profile' && allowed(k, r)).sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0])).map(([k, v]) => `<a href="#${k}" ${k === route ? 'aria-current="page"' : ''}>${icon(v.nav[1])}${v.nav[0]}</a>`).join(''); return; }
+  const ok = k => views[k]?.nav && allowed(k, r);
+  const item = k => `<a class="ni" href="#${k}" title="${esc(views[k].nav[0])}" aria-label="${esc(views[k].nav[0])}" ${k === route ? 'aria-current="page"' : ''}>${icon(views[k].nav[1])}<span class="nl">${views[k].nav[0]}</span></a>`;
+  let html = '';
+  for (const [name, keys] of NAVGROUPS) {
+    const list = keys.filter(ok); if (!list.length) continue;
+    if (!name || list.length === 1) { html += list.map(item).join(''); continue; }
+    const open = navOpen.has(name);
+    html += `<div class="ngroup ${open ? 'open' : ''}"><button type="button" class="nghead" data-act="nav-group" data-v="${name}" aria-expanded="${open}"><span class="gl">${name}</span><span class="ncount gbadge" data-keys="${list.join(',')}" hidden></span>${icon('chev')}</button><div class="ngbody"><div class="ngin">${list.map(item).join('')}</div></div></div>`;
+  }
+  $('#nav').innerHTML = html;
+}
+function greetingHero() {
+  if (!isAdmin()) return `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br>Corporation</h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>`;
+  const d = new Date(), h = d.getHours(), g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', first = String(profile().name || '').trim().split(/\s+/)[0];
+  return `<section class="hero"><p class="hdate">${d.toLocaleDateString('en-PH', {weekday: 'long', day: 'numeric', month: 'long'})}</p><h1>${g}${first ? `<br><span>${esc(first)},</span>` : ''}</h1><p class="lead">Here is where De Lafren stands today.</p></section>`;
+}
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -2360,6 +2479,7 @@ document.addEventListener('click', e => {
   else if (act === 'backup-all') backupAll();
   else if (act === 'edit-brand') editBrand();
   else if (act === 'status') { F.task.st = v; refresh(); }
+  else if (act === 'nav-group') { navOpen.has(v) ? navOpen.delete(v) : navOpen.add(v); saveNav(); b.closest('.ngroup').classList.toggle('open', navOpen.has(v)); b.setAttribute('aria-expanded', navOpen.has(v)); }
   else if (act === 'sub-st') { F.sub.st = v; refresh(); }
   else if (act === 'tmode') { F.task.mode = v; refresh(); }
   else if (act === 'backup') backup(v);
