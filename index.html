@@ -1576,7 +1576,7 @@ views.mydash = {
   update() {
     const me = myAcct() || {}, p = profile(), list = mine(), done = list.filter(r => r.progress === 'Completed'), active = list.filter(r => r.progress !== 'Completed').sort(byDeadline);
     paint('#dav', avatar(p, 44));
-    $('#dhi').textContent = `Hi, ${String(p.name || '').split(' ')[0]}!`;
+    $('#dhi').textContent = `Hi, ${firstName(p.name)}!`;
     const kpi = (l, v, n) => `<div class="card"><span class="lbl">${l}</span><div class="dmoney">${v}</div><span class="muted">${n}</span></div>`;
     paint('#dstats', kpi('Tasks taken', list.length, `${active.length} active · ${done.length} completed`) + kpi('Total earnings', total_(done), 'From approved tasks')
       + kpi('Paid', total_(done.filter(r => r.paidOn)), `${total_(done.filter(r => !r.paidOn))} unpaid`) + kpi('Not yet approved', total_(active), 'Commission on active tasks'));
@@ -1867,7 +1867,8 @@ views.org = {
   update() {
     const acc = rows('accounts'), prof = id => S.profile.find(x => x.id === id) || {};
     const card = (name, photo, lines) => `<article class="onode">${avatar({name, photo}, 46)}<b>${esc(name)}</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</article>`;
-    const people = acc.map(a => { const p = prof('u-' + acctKey(a.email)), r = ranked(a); return {name: p.name || a.name, photo: p.photo, rank: RANK.indexOf(rolesOf(a).find(k => k === r.keys[0])), lines: [r.names.join(', '), a.team].filter(Boolean)}; });
+    /* a person is listed under every position they hold (plain Workforce only when it is their only one) */
+    const people = acc.flatMap(a => { const p = prof('u-' + acctKey(a.email)), r = ranked(a), ks = r.keys.length > 1 ? r.keys.filter(k => k !== 'workforce') : r.keys; return ks.map(k => ({name: p.name || a.name, photo: p.photo, rank: RANK.indexOf(k), lines: [r.names.join(', '), a.team].filter(Boolean)})); });
     const known = new Set(people.map(x => String(x.name).trim().toLowerCase()).concat(acc.map(a => String(a.name).trim().toLowerCase())));
     S.supervisors.filter(x => x.status !== 'Inactive' && !known.has(String(x.name).trim().toLowerCase())).forEach(x => people.push({name: x.name, rank: RANK.indexOf('supervisor'), lines: ['Supervisor']}));
     people.sort((x, y) => x.rank - y.rank || String(x.name).localeCompare(String(y.name)));
@@ -2456,9 +2457,14 @@ function renderNav(r) {
   }
   $('#nav').innerHTML = html;
 }
+/* first real name, skipping titles such as Ar., Engr., Atty., Dr. */
+function firstName(n) {
+  const w = String(n || '').trim().split(/\s+/).filter(Boolean), t = /^(ar|arch|engr|atty|dr|prof|mr|mrs|ms|sir|madam|hon|rev|fr)\.?$/i;
+  return w.find(x => !t.test(x)) || w[0] || '';
+}
 function greetingHero() {
   if (!isAdmin()) return `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br>Corporation</h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>`;
-  const d = new Date(), h = d.getHours(), g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', first = String(profile().name || '').trim().split(/\s+/)[0];
+  const d = new Date(), h = d.getHours(), g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', first = firstName(profile().name);
   return `<section class="hero"><p class="hdate">${d.toLocaleDateString('en-PH', {weekday: 'long', day: 'numeric', month: 'long'})}</p><h1>${g}${first ? `<br><span>${esc(first)},</span>` : ''}</h1><p class="lead">Here is where De Lafren stands today.</p></section>`;
 }
 
