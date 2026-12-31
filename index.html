@@ -916,7 +916,7 @@ const GOAL_2027 = 1000000;
 function goalCard(rev) {
   const left = Math.max(GOAL_2027 - rev, 0), pct = Math.min(rev / GOAL_2027 * 100, 100), now = new Date();
   const months = now.getFullYear() < 2027 ? 12 : now.getFullYear() > 2027 ? 0 : 12 - now.getMonth();
-  const note = !left ? 'Goal reached' : months ? `${peso(left)} to go · about ${peso(Math.ceil(left / months))} a month for ${plural(months, 'month')}` : `${peso(left)} short of the goal`;
+  const note = !left ? 'Goal reached' : months ? `${peso(left)} to go` : `${peso(left)} short of the goal`;
   return `<div class="card goal"><h3>2027 goal: ${peso(GOAL_2027)} revenue</h3><div class="gnum"><b>${peso(rev)}</b><span>${(Math.floor(pct * 10) / 10)}%</span></div>
     <div class="gbar" role="progressbar" aria-label="2027 revenue goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(pct)}"><i style="width:${pct}%"></i></div><p class="muted">${note}</p></div>`;
 }
