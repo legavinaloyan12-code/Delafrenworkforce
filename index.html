@@ -18,7 +18,7 @@
 @media print{body:has(#modal.receipt[open])>:not(#modal){display:none!important}#modal.receipt{position:static;max-height:none;max-width:100%;width:100%;border:0;box-shadow:none;overflow:visible}#modal.receipt .actions{display:none}}
 </style></head><body>
 <title>De Lafren operations console</title>
-<meta name="claude:search" content="Operations console for De Lafren Corporation. Track client tasks, revenue, expenses, company reserve, supervisor referrals, invoices and businesses, with a kanban task board, a deadline calendar and downloadable weekly, monthly and yearly PDF money reports. White dashboard with navy and blue accents and a top navigation bar.">
+<meta name="claude:search" content="Operations console for De Lafren Service. Track client tasks, revenue, expenses, company reserve, supervisor referrals, invoices and businesses, with a kanban task board, a deadline calendar and downloadable weekly, monthly and yearly PDF money reports. White dashboard with navy and blue accents and a top navigation bar.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
 <style>
@@ -514,27 +514,58 @@ body:not(.notceo) #nav .ni[aria-current]{background:#1d1d1f;color:#fff}
 body:not(.notceo) #nav .ni[aria-current] svg.i{color:#fff}
 body:not(.notceo) #nav .ni .ncount{position:absolute;top:1px;right:0;margin:0;font-size:10px;line-height:16px;min-width:16px;padding:0 4px}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
+<style id="glass-theme">
+/* Frosted-glass look over a desert sunset. #_ raises specificity above the older themes. */
+body:not(#_){--ink:#141210;--muted:#625c57;--line:#1412101a;--blue:#141210;--tint:#f3ead9;--soft:#f5f2ee99;--gold:#141210;--sf:Inter,system-ui,sans-serif;--display:var(--sf);--serif:Newsreader,Georgia,serif;--glass:rgba(255,255,255,.74);--edge:inset 0 0 0 1px rgba(255,255,255,.75);font-family:var(--sf);color:var(--ink);background:#8a6a55 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23847889'/%3E%3Cstop offset='.4' stop-color='%23cfaf98'/%3E%3Cstop offset='.66' stop-color='%23f4bc45'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23s)'/%3E%3Cpath d='M0 660Q200 600 380 650T760 630T1180 655T1600 610V1000H0Z' fill='%23745a5c'/%3E%3Cpath d='M0 760Q300 670 640 790T1600 720V1000H0Z' fill='%23916641'/%3E%3Cpath d='M0 880Q420 800 850 900T1600 860V1000H0Z' fill='%23503823'/%3E%3C/svg%3E") center/cover fixed}
+body:not(#_)::before{background:#847889}
+body:not(#_) main,body:not(#_) footer{background:rgba(249,246,243,.68)}
+body:not(#_) main h1,body:not(#_) main h2,body:not(#_) main h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+body:not(#_) main h2{font-size:23px}body:not(#_) main h3{font-size:20px}
+body:not(#_) .card,body:not(#_) .table,body:not(#_) .stats .card.stat,body:not(#_) .lcard{background:var(--glass);border:0;border-radius:22px;box-shadow:var(--edge),0 8px 28px rgba(60,35,15,.09)}
+body:not(#_) th{background:var(--soft);text-transform:none;letter-spacing:0;font-size:12.5px}
+body:not(#_) .field{background:rgba(255,255,255,.88);border:1px solid #fff;border-radius:14px}
+body:not(#_) .btn{border-radius:99px;background:var(--glass);border:1px solid #fff}
+body:not(#_) .btn.primary,body:not(#_) .lbtn{background:#141210;border-color:#141210;color:#fff}
+body:not(#_) .btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+body:not(#_) .hero{position:relative;min-height:250px;display:flex;flex-direction:column;justify-content:flex-end;padding:30px;margin-bottom:20px;border-radius:26px;box-shadow:var(--edge);background:radial-gradient(60% 90% at 100% 0%,#ffc94dcc,transparent 70%),radial-gradient(75% 65% at 65% 100%,#fff47acc,transparent 70%),linear-gradient(150deg,#fff6e8,#ffe29a 55%,#fff3d6)}
+body:not(#_) .hero h1{font:400 clamp(40px,5.4vw,70px)/.98 var(--serif);letter-spacing:-.025em;text-transform:none;margin:8px 0 12px}
+.hero em{font-style:italic}
+body:not(#_) .seg{background:rgba(255,255,255,.55)}
+body:not(#_) dialog{background:rgba(250,247,244,.96);border-radius:24px}
+body:not(#_) #modal.receipt{background:#fff}
+@media(min-width:1000px){
+body:not(#_) header.top{background:linear-gradient(180deg,rgba(240,232,224,.8),rgba(246,226,184,.72) 62%,rgba(214,204,200,.76));-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%);border:1px solid rgba(255,255,255,.6);border-radius:26px}
+body:not(#_) main.wrap{margin:16px 16px 0 284px;border-radius:28px 28px 0 0;box-shadow:var(--edge)}
+body:not(#_) footer{margin:0 16px 16px 284px;border-radius:0 0 28px 28px}
+body:not(#_) #nav a,body:not(#_) #nav .ni{margin:0;padding:10px 12px;border:0;border-radius:14px;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--ink);background:none}
+body:not(#_) #nav a[aria-current],body:not(#_) #nav .ni[aria-current]{background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(60,35,15,.08)}
+body:not(#_) #nav svg.i{color:var(--ink)}
+body:not(#_) .user{background:rgba(255,255,255,.35);box-shadow:var(--edge)}
+}
+@media print{body:not(#_){background:#fff}}
+</style>
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="ltitle">
   <form class="lcard" id="loginform" novalidate autocomplete="on">
-    <div class="lbrand"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></div>
+    <div class="lbrand"><span class="logo">DL</span><span><b>De Lafren</b><small>SERVICE</small></span></div>
     <h1 id="ltitle">Sign in</h1>
     <p class="sub">Enter your email and password to open the operations console.</p>
     <div class="lerr" id="lerr" role="alert" hidden></div>
     <label class="lfield"><span>Email</span><input id="lemail" name="email" type="email" autocomplete="username" inputmode="email" required></label>
     <label class="lfield"><span>Password</span><span class="lpw"><input id="lpass" name="password" type="password" autocomplete="current-password" required><button type="button" id="lshow" aria-label="Show password">Show</button></span></label>
     <button class="lbtn" type="submit">Sign in</button>
-    <p class="lfoot">Internal use only. © 2027 De Lafren Corporation.</p>
+    <p class="lfoot">Internal use only. © 2027 De Lafren Service.</p>
   </form>
 </div>
 <header class="top"><div class="bar wrap">
-  <a class="brand" id="brand" href="#home"><span class="logo">DL</span><span><b>De Lafren</b><small>CORPORATION</small></span></a><button type="button" class="icon" id="brandedit" data-act="edit-brand" title="Edit logo and company name" aria-label="Edit logo and company name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
+  <a class="brand" id="brand" href="#home"><span class="logo">DL</span><span><b>De Lafren</b><small>SERVICE</small></span></a><button type="button" class="icon" id="brandedit" data-act="edit-brand" title="Edit logo and company name" aria-label="Edit logo and company name"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
   <nav id="nav" aria-label="Main"></nav>
   <span class="fy">FISCAL YEAR 2027</span>
   <a class="user" href="#profile" id="me" style="color:inherit"><span class="av">DF</span><span class="who"><b>Dela Fren</b><small>Commissioner</small></span></a>
 </div></header>
 <div id="notice" role="status" hidden></div>
 <main class="wrap" id="view"></main>
-<footer><div class="wrap"><span>© 2027 De Lafren Corporation. Internal operations console.</span><span><span class="sa"><a href="#supervisors">Supervisor access</a> · </span><a href="#" id="signout">Sign out</a></span></div></footer>
+<footer><div class="wrap"><span>© 2027 De Lafren Service. Internal operations console.</span><span><span class="sa"><a href="#supervisors">Supervisor access</a> · </span><a href="#" id="signout">Sign out</a></span></div></footer>
 <dialog id="modal"></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -1081,7 +1112,10 @@ views.businesses = {
 const company = () => {
   let c = S.profile.find(x => x.id === 'company');
   if (!c && !db) { try { c = JSON.parse(localStorage.getItem('dl-company')); } catch {} }
-  return {name: 'De Lafren', tagline: 'CORPORATION', logo: '', ...c};
+  const o = {name: 'De Lafren', tagline: 'SERVICE', logo: '', ...c};
+  if (/^corporation$/i.test(o.tagline)) o.tagline = 'SERVICE';
+  o.name = o.name.replace(/corporation/i, 'Service');
+  return o;
 };
 let brandKey = '';
 function paintBrand() {
@@ -1094,7 +1128,7 @@ function editBrand() {
   openForm('Company logo', 'Shown at the top of every page and on the PDF reports.', [
     {n:'logo', label:'Logo', type:'image', icon:'store', v:c.logo},
     {n:'name', label:'Company name', v:c.name, req:true, full:true},
-    {n:'tagline', label:'Subtitle', v:c.tagline, ph:'e.g. CORPORATION', full:true},
+    {n:'tagline', label:'Subtitle', v:c.tagline, ph:'e.g. SERVICE', full:true},
     {n:'telegram', label:'Telegram channel link', v:c.telegram, ph:'https://t.me/...', full:true}
   ], v => {
     if (!db ? false : !ready()) return toast('Still loading. Try again in a moment.');
@@ -2463,7 +2497,7 @@ function firstName(n) {
   return w.find(x => !t.test(x)) || w[0] || '';
 }
 function greetingHero() {
-  if (!isAdmin()) return `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br>Corporation</h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>`;
+  if (!isAdmin()) return `<section class="hero"><p class="eyebrow">Business operations console · ${FY}</p><h1>Welcome to De Lafren<br><em>Service</em></h1><p class="lead">One place for client transactions, supervisor commissions, and the full financial picture of the business — kept up to date by every record your team adds.</p></section>`;
   const d = new Date(), h = d.getHours(), g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', first = firstName(profile().name);
   return `<section class="hero"><p class="hdate">${d.toLocaleDateString('en-PH', {weekday: 'long', day: 'numeric', month: 'long'})}</p><h1>${g}${first ? `<br><span>${esc(first)},</span>` : ''}</h1><p class="lead">Here is where De Lafren stands today.</p></section>`;
 }
