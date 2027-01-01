@@ -2735,4 +2735,108 @@ $('#loginform').addEventListener('submit', async e => {
 $('#signout').addEventListener('click', e => { e.preventDefault(); signOut(); });
 </script>
 
+<style id="fx-css">
+.stat{cursor:pointer}.fx-more{margin-top:10px;font-size:12.5px;display:grid;grid-template-columns:auto auto;gap:2px 8px}.fx-more b{text-align:right}
+dialog .btn.danger{touch-action:none;user-select:none;-webkit-user-select:none}
+.fx-prog{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:999;display:flex;gap:4px;padding:8px;border-radius:99px;background:#141210;color:#fff9;font-size:12px;white-space:nowrap}
+.fx-prog span{padding:5px 9px;border-radius:99px}.fx-prog .on{background:#fff;color:#141210;font-weight:600}
+.fx-head{cursor:pointer}.fx-head::after{content:" ▾";font-size:.7em}.fx-shut .fx-head::after{content:" ▸"}.fx-shut>.fx-head~*,.fx-shut>:has(.fx-head)~*{display:none!important}
+</style>
+<script id="fx-js">
+(() => {
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const move = (el, frames, ms = 320, delay = 0) => calm || el.animate(frames, {duration: ms, delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
+const view = document.getElementById('view'), open = new Set(), shut = new Set(), pill = {};
+
+/* 1. squash + monthly breakdown */
+const KEYS = {'total revenue':'rev','total expenses':'cost','total profit':'profit','company reserve':'alloc','supervisor referrals':'ref','remaining earnings':'remain'};
+const keyOf = c => (c.querySelector('.lab')?.textContent || '').trim().toLowerCase();
+function detail(card) {
+  const k = keyOf(card), f = Object.keys(KEYS).find(n => k.startsWith(n));
+  if (!f || !card.closest("#ms") || !isAdmin()) return;
+  const year = S.records.filter(r => String(r.date || "").startsWith(String(F.money.year)));
+  const html = MONTHS.map((m, i) => `<span>${m.slice(0, 3)}</span><b>${peso(total(year.filter(r => inMonth(r, i + 1)))[KEYS[f]])}</b>`).join('');
+  card.insertAdjacentHTML('beforeend', `<div class="fx-more">${html}</div>`);
+}
+view.addEventListener('click', e => {
+  const c = e.target.closest('.card.stat'); if (!c || e.target.closest('a,button')) return;
+  move(c, [{transform: 'scale(1)'}, {transform: 'scale(.94,.9)'}, {transform: 'scale(1.02)'}, {transform: 'scale(1)'}], 380);
+  const k = location.hash + keyOf(c), m = c.querySelector('.fx-more');
+  if (m) { m.remove(); open.delete(k); } else { open.add(k); detail(c); }
+});
+
+/* 2. hold to confirm */
+let timer, anim, ready;
+const danger = e => e.target.closest?.('dialog .btn.danger');
+const start = b => { if (timer) return; anim = b.animate([{boxShadow: 'inset 0 0 0 0 #0007'}, {boxShadow: `inset ${b.offsetWidth}px 0 0 0 #0007`}], {duration: 1200, fill: 'forwards'});
+  timer = setTimeout(() => { stop(); ready = b; b.click(); ready = null; }, 1200); };
+const stop = () => { clearTimeout(timer); timer = 0; anim?.cancel(); };
+addEventListener('pointerdown', e => { const b = danger(e); if (b && e.button === 0) start(b); }, true);
+['pointerup', 'pointercancel', 'keyup', 'close'].forEach(t => addEventListener(t, stop, true));
+addEventListener('pointerout', e => { if (danger(e) && !danger(e).contains(e.relatedTarget)) stop(); }, true);
+addEventListener('keydown', e => { const b = danger(e); if (b && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); start(b); } }, true);
+addEventListener('click', e => { const b = danger(e); if (b && b !== ready) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+/* 4. progress pill, showing the status actually saved */
+const STAGES = ['Pending', 'In Progress', 'For Review', 'Completed'];
+function progress(id) {
+  setTimeout(() => {
+    const r = find('records', id), at = STAGES.findIndex(s => s.toLowerCase() === String(r?.progress).toLowerCase()); if (at < 0) return;
+    document.querySelector('.fx-prog')?.remove();
+    const p = document.createElement('div'); p.className = 'fx-prog'; p.setAttribute('role', 'status');
+    p.innerHTML = STAGES.map((s, i) => `<span class="${i === at ? 'on' : ''}">${i < at ? '✓ ' : ''}${s}</span>`).join('');
+    document.body.append(p); move(p.children[at], [{transform: 'scale(.6)'}, {transform: 'scale(1.12)'}, {transform: 'scale(1)'}], 500);
+    setTimeout(() => p.remove(), 2600);
+  }, 350);
+}
+addEventListener('click', e => { const b = e.target.closest('[data-act="start"],[data-act="submit-work"],[data-act="approve"]'); if (b) progress(b.dataset.id); }, true);
+addEventListener('change', e => { const s = e.target.closest('[data-act="status"]'); if (s) progress(s.dataset.id); }, true);
+
+/* 5. morph from the clicked item into its dialog */
+let from, at = 0;
+addEventListener('pointerdown', e => { const s = e.target.closest('.kcard,.fi,tr,.lcard,.card'); if (s && !e.target.closest('dialog')) { from = s.getBoundingClientRect(); at = Date.now(); } }, true);
+$$('dialog').forEach(d => new MutationObserver(() => {
+  if (!d.open || !from || Date.now() - at > 1500) return;
+  const t = d.getBoundingClientRect();
+  move(d, [{transformOrigin: '0 0', transform: `translate(${from.left - t.left}px,${from.top - t.top}px) scale(${from.width / t.width},${from.height / t.height})`, opacity: .4}, {transformOrigin: '0 0', transform: 'none', opacity: 1}], 380);
+}).observe(d, {attributes: true, attributeFilter: ['open']}));
+
+/* 3, 6, 7, 8 */
+let dir = 0, fresh = true, last = location.hash.slice(1);
+addEventListener('click', e => {
+  const b = e.target.closest('#tmode button'); if (!b) return;
+  const all = $$('#tmode button'), now = all.findIndex(x => x.matches('[aria-pressed="true"],[aria-selected="true"],.on,.active'));
+  dir = Math.sign(all.indexOf(b) - now); fresh = true;
+}, true);
+addEventListener('hashchange', () => {
+  const ids = $$('#nav a').map(a => a.hash.slice(1)), h = location.hash.slice(1);
+  dir = Math.sign(ids.indexOf(h) - ids.indexOf(last)) || 1; last = h; fresh = true; requestAnimationFrame(after);
+});
+function after() {
+  $$('.seg,#tattn', view).forEach((s, n) => {
+    const a = s.querySelector('[aria-pressed="true"],[aria-selected="true"],[aria-current],.on,.active'); if (!a) return;
+    const k = s.id || location.hash + n, r = {x: a.offsetLeft, w: a.offsetWidth}, o = pill[k]; pill[k] = r;
+    if (o && (o.x !== r.x)) move(a, [{transform: `translateX(${o.x - r.x}px) scaleX(${o.w / r.w})`}, {transform: 'none'}], 300);
+  });
+  $$('.card.stat', view).forEach(c => { if (open.has(location.hash + keyOf(c)) && !c.querySelector('.fx-more')) detail(c); });
+  $$('.card:not(.stat):not(.hero):not(.goal)', view).forEach(c => {
+    const h = c.querySelector(':scope>h2,:scope>h3,:scope>div>h2,:scope>div>h3,:scope>div>div>h3'); if (!h) return;
+    const k = location.hash + h.textContent;
+    if (!h.classList.contains('fx-head')) { h.classList.add('fx-head'); h.tabIndex = 0; h.setAttribute('role', 'button');
+      h.onclick = () => { shut.has(k) ? shut.delete(k) : shut.add(k); after(); if (!shut.has(k)) [...c.children].slice(1).forEach(x => move(x, [{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}])); };
+      h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); } }; }
+    c.classList.toggle('fx-shut', shut.has(k)); h.setAttribute('aria-expanded', !shut.has(k));
+  });
+  if (!fresh) return;
+  const items = $$('.kcard,#tb tr,#vb>*,#bb>*,#feed>*', view);
+  if (dir) move(view, [{transform: `translateX(${dir * 36}px)`, opacity: 0}, {transform: 'none', opacity: 1}]);
+  items.slice(0, 14).forEach((x, i) => move(x, [{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], 300, i * 50));
+  if (items.length || !view.querySelector('.kcard,#tb,#vb,#bb,#feed')) fresh = false;
+  dir = 0;
+}
+new MutationObserver(() => requestAnimationFrame(after)).observe(view, {childList: true, subtree: true});
+after();
+})();
+</script>
 </body></html>
