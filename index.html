@@ -965,13 +965,31 @@ views.sheet = {
 
 const CHOICES = {progress:['Pending','In Progress','For Review','Completed'], paymentStatus:['Unpaid','Partial','Paid'], referralStatus:['Pending','Paid'], team:[['','No team'],'Documents','Arts & Design','Technical']};
 let editing = false;
+/* ---------- member <-> supervisor link ---------- */
+const low = n => String(n || '').trim().toLowerCase();
+/* The member account behind a supervisor entry: by its saved link, otherwise by name. */
+const supAccount = s => S.accounts.find(a => a.id === s.accountId) || S.accounts.find(a => rolesOf(a).includes('supervisor') && [a.name, pname(a)].map(low).includes(low(s.name)));
+const supRecord = a => S.supervisors.find(s => supAccount(s)?.id === a.id);
+/* The photo the member uploaded wins; the photo on the supervisor entry is the fallback. */
+const supPhoto = s => { const a = supAccount(s); return (a && pprof(a).photo) || s.photo || ''; };
+/* Adds or updates the supervisor entry when a member is saved with the Supervisor role. */
+function syncSupervisor(id, name, roles, oldNames = []) {
+  if (!roles.includes('supervisor')) return;
+  const names = [name, ...oldNames].map(low);
+  const s = S.supervisors.find(x => x.accountId === id) || S.supervisors.find(x => !x.accountId && names.includes(low(x.name)));
+  if (!s) return create('supervisors', {name, accountId: id, contact: '', status: 'Active', businessIds: ''});
+  if (s.accountId === id && s.name === name) return;
+  patch('supervisors', s.id, {accountId: id, name});
+  if (s.name !== name) [...S.records, ...S.cancelled].filter(r => r.supervisor === s.name).forEach(r => patch('records', r.id, {supervisor: name}));
+}
+
 /* Supervisors who handle this business; everyone if nobody is assigned to it yet. */
 function supNames() {
   const off = new Set(), seen = new Map();
   const add = n => { const v = String(n || '').trim(), k = v.toLowerCase(); if (v && !off.has(k) && !seen.has(k)) seen.set(k, v); };
   S.supervisors.filter(x => x.status === 'Inactive').forEach(x => off.add(String(x.name || '').trim().toLowerCase()));
   rows('supervisors').forEach(x => add(x.name));
-  rows('accounts').filter(a => rolesOf(a).includes('supervisor')).forEach(a => add(pname(a)));
+  rows('accounts').filter(a => rolesOf(a).includes('supervisor')).forEach(a => add(supRecord(a)?.name || pname(a)));
   return [...seen.values()];
 }
 /* Every active supervisor; the ones who handle this business are listed first. */
@@ -1101,7 +1119,7 @@ views.supervisors = {
     paint('#vs', stat('Supervisors', sups.length, `${sups.filter(s => s.status !== 'Inactive').length} active`, 'user') + stat('Revenue managed', peso(t.rev), 'Across assigned clients')
       + stat('Referral owed', peso(t.pending), 'Pending payouts') + stat('Referral paid', peso(t.paid), 'Settled to date'));
     paint('#vb', sups.map(s => { const mine = all.filter(r => r.supervisor === s.name), x = total(mine); const ids = String(s.businessIds || '').split(','), names = [...new Set([...rows('businesses').filter(b => ids.includes(b.id)).map(b => b.name), ...mine.map(r => r.business).filter(Boolean)])];
-      return `<tr><td><div class="supcell">${s.photo ? `<img src="${esc(s.photo)}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b>${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
+      return `<tr><td><div class="supcell">${supPhoto(s) ? `<img src="${esc(supPhoto(s))}" alt="" width="64" height="64" style="border-radius:50%;object-fit:cover;flex:none">` : `<span class="av" style="width:64px;height:64px;flex:none;font-size:20px">${esc(initials(s.name))}</span>`}<b>${esc(s.name)}</b></div></td><td>${names.map(esc).join('<br>') || '<span class="muted">None yet</span>'}</td><td class="muted">${esc(s.contact) || '—'}</td><td>${new Set(mine.map(r => r.client)).size}</td><td class="r">${peso(x.rev)}</td><td class="r">${peso(x.pending)}</td><td class="r">${peso(x.paid)}</td><td><span class="pill ${esc(s.status || 'Active')}">${esc(s.status || 'Active')}</span></td>${isAdmin() ? `<td class="r">${rowBtns('supervisors', s.id, s.name)}</td>` : ''}</tr>`; }).join('')
       || emptyRow(9, 'No supervisors yet', 'Add your first supervisor to start assigning clients and tracking referrals.'));
     paint('#vp', all.filter(r => calc(r).ref > 0).map(r => `<tr><td>${esc(r.supervisor)}</td><td>${esc(r.client)}</td><td class="muted">${esc(r.business)}</td><td class="muted">${fdate(r.date)}</td><td class="r">${peso(calc(r).ref)}</td>
       <td>${isAdmin() ? `<select class="pill ${esc(r.referralStatus || 'Pending')}" data-referral="${esc(r.id)}" data-key="${esc(r.id)}" aria-label="Referral status">${options(['Pending','Paid'], r.referralStatus)}</select>` : `<span class="pill ${esc(r.referralStatus || 'Pending')}">${esc(r.referralStatus || 'Pending')}</span>`}</td></tr>`).join('')
@@ -1215,7 +1233,9 @@ function memberForm(a) {
     const roles = new FormData(f).getAll('roles');
     if (!roles.length) return err('Tick at least one role.');
     if (a) {
-            patch('accounts', a.id, {name, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')});
+            const oldNames = [a.name, pname(a)];
+      syncSupervisor(a.id, name, roles, oldNames);
+      patch('accounts', a.id, {name, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')});
       saveProfileFor(mpKey, {name, phone: String(v.phone || '').trim(), address: String(v.address || '').trim(), about: String(v.about || '').trim(), photo: mphoto});
       modal.close(); toast('Member profile updated.'); return;
     }
@@ -1224,7 +1244,7 @@ function memberForm(a) {
     if (email === ADMIN_EMAIL || S.accounts.some(x => (x.email || '').toLowerCase() === email)) return err('That email already has an account.');
     if (!ready()) return err('Still loading. Try again in a moment.');
     
-    addAccount({name, email, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')}); modal.close(); toast('Member added.');
+    addAccount({name, email, roles, role: roles[0], team: v.team, skills: new FormData(f).getAll('skill')}); syncSupervisor(acctKey(email), name, roles); modal.close(); toast('Member added.');
   };
   modal.showModal();
 }
@@ -1916,9 +1936,9 @@ views.org = {
     const acc = rows('accounts'), prof = id => S.profile.find(x => x.id === id) || {};
     const card = (name, photo, lines) => `<article class="onode">${avatar({name, photo}, 46)}<b>${esc(name)}</b>${lines.map(l => `<span>${esc(l)}</span>`).join('')}</article>`;
     /* a person is listed under every position they hold (plain Workforce only when it is their only one) */
-    const people = acc.flatMap(a => { const p = prof('u-' + acctKey(a.email)), r = ranked(a), ks = r.keys.length > 1 ? r.keys.filter(k => k !== 'workforce') : r.keys; return ks.map(k => ({name: p.name || a.name, photo: p.photo, rank: RANK.indexOf(k), lines: [r.names.join(', '), a.team].filter(Boolean)})); });
+    const people = acc.flatMap(a => { const p = prof('u-' + acctKey(a.email)), r = ranked(a), ks = r.keys.length > 1 ? r.keys.filter(k => k !== 'workforce') : r.keys; return ks.map(k => ({name: p.name || a.name, photo: p.photo || (k === 'supervisor' ? supRecord(a)?.photo : ''), rank: RANK.indexOf(k), lines: [r.names.join(', '), a.team].filter(Boolean)})); });
     const known = new Set(people.map(x => String(x.name).trim().toLowerCase()).concat(acc.map(a => String(a.name).trim().toLowerCase())));
-    S.supervisors.filter(x => x.status !== 'Inactive' && !known.has(String(x.name).trim().toLowerCase())).forEach(x => people.push({name: x.name, rank: RANK.indexOf('supervisor'), lines: ['Supervisor']}));
+    S.supervisors.filter(x => x.status !== 'Inactive' && !known.has(String(x.name).trim().toLowerCase())).forEach(x => people.push({name: x.name, photo: supPhoto(x), rank: RANK.indexOf('supervisor'), lines: ['Supervisor']}));
     people.sort((x, y) => x.rank - y.rank || String(x.name).localeCompare(String(y.name)));
     const boss = prof('main');
     const tiers = ['Supervisors','HR Generalist','Workforce Head','Workforce'].map((title, i) => { const g = people.filter(x => x.rank === i); return `<div class="ostem"></div><section class="otier"><h3>${title}</h3><div class="ogrid">${g.map(x => card(x.name, x.photo, x.lines)).join('') || '<p class="muted">Vacant</p>'}</div></section>`; }).join('');
@@ -1939,7 +1959,7 @@ function paintTeams() {
     const person = (n, photo, sub) => `<div class="person">${avatar({name: n, photo}, 40)}<div><b>${esc(n)}</b><span class="muted">${esc(sub)}</span></div></div>`;
     const prof = a => S.profile.find(x => x.id === 'u-' + acctKey(a.email)) || {};
     const box = (title, people) => `<section class="card"><h3>${esc(title)}</h3>${people.join('') || '<p class="muted">No one yet.</p>'}</section>`;
-    const sups = new Map([...S.supervisors.filter(x => x.status !== 'Inactive').map(x => [x.name, x.photo]), ...rows('accounts').filter(a => rolesOf(a).includes('supervisor')).map(a => [prof(a).name || a.name, prof(a).photo])]);
+    const sups = new Map([...S.supervisors.filter(x => x.status !== 'Inactive').map(x => [x.name, supPhoto(x)]), ...rows('accounts').filter(a => rolesOf(a).includes('supervisor')).map(a => [supRecord(a)?.name || prof(a).name || a.name, prof(a).photo || supRecord(a)?.photo])]);
     const w = workers(), other = w.filter(a => !TEAMS.includes(a.team));
     paint('#tm', box('Supervisors', [...sups].map(([n, ph]) => person(n, ph, 'Supervisor')))
       + [...TEAMS, ...(other.length ? ['No team yet'] : [])].map(t => box(t, (TEAMS.includes(t) ? w.filter(a => a.team === t) : other).map(a => person(prof(a).name || a.name, prof(a).photo, 'Workforce')))).join(''));
@@ -2236,13 +2256,15 @@ const forms = {
   supervisors(s) {
     if (!isAdmin()) return;
     openForm(s ? 'Edit supervisor' : 'New supervisor', 'Use the same name on a record to link the client to this supervisor.', [
-      {n:'photo', label:'Photo', type:'image', icon:'user', v:s?.photo},
+      {n:'photo', label:'Photo', type:'image', icon:'user', v:s ? supPhoto(s) : ''},
       {n:'name', label:'Name', v:s?.name, req:true},
       {n:'contact', label:'Contact', v:s?.contact, ph:'Phone or email'},
       {n:'status', label:'Status', opts:['Active','Inactive'], v:s?.status},
       {n:'businessIds', label:'Businesses managed', type:'checks', v:s?.businessIds}
     ], v => {
       if (!s) return create('supervisors', v);
+      const acct = supAccount(s);
+      if (acct && 'photo' in v && (v.photo || '') !== supPhoto(s)) saveProfileFor('u-' + acct.id, {photo: v.photo || ''});
       patch('supervisors', s.id, v);
       if (v.name !== s.name) [...S.records, ...S.cancelled].filter(r => r.supervisor === s.name).forEach(r => patch('records', r.id, {supervisor: v.name}));
     });
